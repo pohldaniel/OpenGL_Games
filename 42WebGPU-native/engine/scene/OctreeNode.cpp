@@ -5,7 +5,7 @@
 #include "OctreeNode.h"
 
 OctreeNode::OctreeNode(const Vector3f min, const Vector3f max) : SceneNode(), m_localBoundingBox(min, max) {
-
+	
 }
 
 OctreeNode::~OctreeNode() {

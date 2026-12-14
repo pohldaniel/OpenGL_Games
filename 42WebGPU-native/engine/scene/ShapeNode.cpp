@@ -2,7 +2,7 @@
 #include "ShapeNode.h"
 
 ShapeNode::ShapeNode(const Shape& shape) : OctreeNode(&shape.getMin()[0], &shape.getMax()[0]), shape(shape) {
-	
+
 }
 
 ShapeNode::~ShapeNode() {

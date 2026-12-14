@@ -73,9 +73,7 @@ void WorkQueue::queueTasks(size_t count, Task** tasks_) {
             for (size_t i = 0; i < count; ++i)
                 m_signal.notify_one();
         }
-    }
-    else {
-        // If no threads, execute directly
+    } else {
         for (size_t i = 0; i < count; ++i) {
             completeTask(tasks_[i], 0);
         }
@@ -98,11 +96,9 @@ void WorkQueue::complete() {
         if (!m_numPendingTasks.load())
             break;
 
-        // Avoid locking the queue mutex if do not have tasks in queue, just wait for the workers to finish
         if (!m_numQueuedTasks.load())
             continue;
 
-        // Otherwise if have still tasks, execute them in the main thread
         Task* task;
         {
             std::lock_guard<std::mutex> lock(m_queueMutex);
@@ -166,7 +162,6 @@ void WorkQueue::completeTask(Task* task, unsigned threadIndex_) {
     task->Complete(threadIndex_);
 
     if (task->dependentTasks.size()) {
-        // Queue dependent tasks now if no more dependencies left
         for (auto it = task->dependentTasks.begin(); it != task->dependentTasks.end(); ++it) {
             Task* dependentTask = *it;
 
@@ -176,19 +171,15 @@ void WorkQueue::completeTask(Task* task, unsigned threadIndex_) {
                         std::lock_guard<std::mutex> lock(m_queueMutex);
                         m_tasks.push(dependentTask);
                     }
-                    // Note: numPendingTasks counter was already incremented when adding the first dependency, do not do again here
                     m_numQueuedTasks.fetch_add(1);
                     m_signal.notify_one();
-                }
-                else {
-                    // If no threads, execute directly
+                }else {
                     completeTask(dependentTask, 0);
                 }
             }
         }
         task->dependentTasks.clear();
     }
-    // Decrement pending task counter last, so that WorkQueue::Complete() will also wait for the potentially added dependent tasks
     m_numPendingTasks.fetch_add(-1);
 }
 

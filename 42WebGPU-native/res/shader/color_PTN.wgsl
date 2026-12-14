@@ -19,7 +19,7 @@ struct Uniforms {
 	normal: mat4x4<f32>,
 	color: vec4<f32>,
 	camPos: vec3<f32>,
-	lightVP:mat4x4<f32>,
+	lightVP: mat4x4<f32>,
 	shadow: mat4x4<f32>,
 	lightPos: vec3<f32>
 };

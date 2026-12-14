@@ -24,12 +24,12 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
 	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
 	m_view.lookAt(Vector3f(0.0f, 80.0f, 0.0f), Vector3f(0.0f, 80.0f - 1.0f, 0.0f), Vector3f(0.0f, 0.0f, 1.0f));
+	m_view *= Matrix4f::Rotate(0.0f, 180.0f, 0.0f);
 
-	m_camera.lookAt(Vector3f(0.0f, 0.0f, -50.0f), Vector3f(0.0f, 0.0f, 0.0f) + Vector3f(0.0f, 0.0f, -1.0f), Vector3f(0.0f, 1.0f, 0.0f));
+	m_camera.lookAt(Vector3f(0.0f, 0.0f, 50.0f), Vector3f(0.0f, 0.0f, 0.0f) + Vector3f(0.0f, 0.0f, -1.0f), Vector3f(0.0f, 1.0f, 0.0f));
 	m_camera.setMovingSpeed(20.0f);
 	m_camera.setRotationSpeed(0.1f);
 
-	m_cube.buildCube({ -1.0f, -1.0f, -1.0f }, { 2.0f, 2.0f, 2.0f }, 1u, 1u, false, false);
 	m_trackball.reshape(Application::Width, Application::Height);
 
 	m_uniformBuffer.createBuffer(sizeof(Uniforms), WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform);
@@ -45,26 +45,60 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 	m_uniforms.lightPosition = Vector3f(50.0f, 100.0f, -100.0f);
 	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0, &m_uniforms, sizeof(Uniforms));
 
+	m_storageBuffer.createBuffer(8000u * sizeof(Matrix4f), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
+
 	wgpContext.setClearColor({ 0.0f, 0.25f, 0.5f, 1.0f });
 	wgpContext.OnDraw = std::bind(&ShapeCulling::OnDraw, this, std::placeholders::_1, std::placeholders::_2);
 
-
-	m_cube.buildCube({ -1.0f, -1.0f, -1.0f }, { 2.0f, 2.0f, 2.0f }, 1u, 1u, false, false);
+	m_sphere.buildSphere({ 0.0f, 0.0f, 0.0f }, 1.0f, 0.0f, 24u, 12u);
+	m_cube.buildCube({ -1.0f, -1.0f, -1.0f }, { 2.0f, 2.0f, 2.0f }, 1u, 1u);
+	m_jem.buildSphere({ 0.0f, 0.0f, 0.0f }, 1.0f, 0.0f, 6u, 5u);
+	m_jem.flatShading();
+	m_cylinder.buildCylinder({ 0.0f, 0.0f, 0.0f }, 1.0f, 1.0f, 1.0f, true, true, 1u, 24u);
+	m_cone.buildCylinder({ 0.0f, 0.0f, 0.0f }, 1.0f, 0.0f, 1.0f, true, true, 1u, 24u);
+	m_torus.buildTorus({ 0.0f, 0.0f, 0.0f }, 1.0f, 0.5f, 12u, 24u);
+	m_dice.buildTorus({ 0.0f, 0.0f, 0.0f }, 1.0f, 0.5f, 8u, 8u);
+	m_dice.flatShading();
+	std::array<const Shape*, 8> shapes = { &m_sphere, &m_cube, &m_torus, &m_jem, &m_cylinder, &m_cone, &m_dice};
 
 	WorkQueue::Init(8);
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
-
 	m_scene = new SceneNode();
-	ShapeNode* child;
 	for (int x = -10; x < 10; x++) {
 		for (int y = -10; y < 10; y++) {
 			for (int z = -10; z < 10; z++) {
-				child = m_scene->addChild<ShapeNode>(m_cube);
-				child->setPosition(2.2f * x, 2.2f * y, 2.2f * z);
+				int modelIdx = (std::abs(x + y + z)) % 7;
+				ShapeNode* child = m_scene->addChild<ShapeNode>(*shapes[modelIdx]);
+				child->setPosition(2.5f * x, 2.5f * y, 2.5f * z);
+				child->setSortKey(modelIdx);
 				child->OnOctreeSet(m_octree);
 			}
 		}
 	}
+
+	m_wgpModels.resize(7u);
+	m_wgpModels[0].create(m_sphere);
+	m_wgpModels[1].create(m_cube);
+	m_wgpModels[2].create(m_torus);
+	m_wgpModels[3].create(m_jem);
+	m_wgpModels[4].create(m_cylinder);
+	m_wgpModels[5].create(m_cone);
+	m_wgpModels[6].create(m_dice);
+
+	wgpContext.addSahderModule("CULLING", "res/shader/culling.wgsl");
+	wgpContext.createRenderPipeline("CULLING", "RP_CULLING", VL_PTN,
+		{ wgpContext.createBindGroupLayout()
+			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
+		    .addStorageBuffer(1u, WGPUShaderStage_Vertex, sizeof(Matrix4f), true)
+			.build() 
+		}
+	);
+
+	m_bindGroup = wgpContext.createRenderBindGroup("RP_CULLING")
+		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
+		.bindBuffer(1u, m_storageBuffer.getBuffer(), 8000u * sizeof(Matrix4f))
+		.build();
+
 	WgpDebugRenderer::Get().init();
 }
 
@@ -140,8 +174,8 @@ void ShapeCulling::update() {
 	}
 	m_trackball.idle();
 
-	m_uniforms.projection = m_camera.getPerspectiveMatrix();
-	m_uniforms.view = m_camera.getViewMatrix();
+	m_uniforms.projection = m_overview ? m_camera.getOrthographicMatrix() : m_camera.getPerspectiveMatrix();
+	m_uniforms.view = m_overview ? m_view : m_camera.getViewMatrix();
 	m_uniforms.env = m_camera.getRotationMatrix();
 	m_uniforms.model = m_trackball.getTransform();
 	m_uniforms.normal = Matrix4f::GetNormalMatrix(m_camera.getViewMatrix() * m_uniforms.model);
@@ -166,9 +200,42 @@ void ShapeCulling::render() {
 }
 
 void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
-	for (const Batch& batch : m_octree->getOpaqueBatches().m_batches) {
-		OctreeNode* drawable = batch.octreeNode;
-		drawable->OnRenderAABB();
+	WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
+
+	wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_CULLING"));
+	wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
+
+	const auto& batches = m_octree->getOpaqueBatches().m_batches;
+	if (!batches.empty()) {
+		m_instances.clear();
+		m_instances.reserve(batches.size());
+		for (const Batch& batch : batches) {			
+			m_instances.push_back(batch.octreeNode->getWorldTransformation());
+			
+		}
+		wgpuQueueWriteBuffer(wgpContext.queue, m_storageBuffer.getBuffer(), 0u, m_instances.data(), m_instances.size() * sizeof(Matrix4f));
+		uint32_t firstInstance = 0;
+		while (firstInstance < static_cast<uint32_t>(batches.size())) {
+			int currentModelIdx = batches[firstInstance].sortKey;
+			uint32_t instanceCount = 1;
+
+			while (firstInstance + instanceCount < batches.size() &&
+				batches[firstInstance + instanceCount].sortKey == currentModelIdx) {
+				++instanceCount;
+			}
+			m_wgpModels[currentModelIdx].drawRaw(renderPassEncoder, instanceCount, firstInstance);
+
+			firstInstance += instanceCount;
+		}
+	}
+	wgpuRenderPassEncoderEnd(renderPassEncoder);
+	wgpuRenderPassEncoderRelease(renderPassEncoder);
+
+	if (m_debugTree) {
+		for (const Batch& batch : m_octree->getOpaqueBatches().m_batches) {
+			OctreeNode* drawable = batch.octreeNode;
+			drawable->OnRenderAABB();
+		}
 	}
 
 	if (m_overview) {		
@@ -284,6 +351,7 @@ void ShapeCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
 
 	ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 	ImGui::Checkbox("Overview", &m_overview);
+	ImGui::Checkbox("Debug Tree", &m_debugTree);
 	ImGui::End();	
 	ImGui::Render();
 	ImGui_ImplWGPU_RenderDrawData(ImGui::GetDrawData(), renderPassEncoder);

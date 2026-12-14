@@ -46,16 +46,21 @@ private:
 	bool m_initUi = true;
 	bool m_drawUi = true;
 	bool m_overview = false;
+	bool m_debugTree = false;
 
 	Camera m_camera;
 	Uniforms m_uniforms;
-	Shape m_cube;
+	
 	TrackBall m_trackball;
+	Shape m_sphere, m_cube, m_jem, m_cylinder, m_cone, m_torus, m_dice;
 
 	SceneNode* m_scene;
 	Octree* m_octree;
 	Frustum m_frustum;
 	Matrix4f m_view;
+	std::vector<Matrix4f> m_instances;
 
-	WgpBuffer m_uniformBuffer;
+	WgpBuffer m_uniformBuffer, m_storageBuffer;
+	std::vector<WgpModel> m_wgpModels;
+	WGPUBindGroup m_bindGroup;
 };
