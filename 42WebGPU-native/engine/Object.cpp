@@ -207,43 +207,43 @@ Object& Object::operator=(Object&& rhs) noexcept {
 	return *this;
 }
 
-void Object::setScale(float sx, float sy, float sz) const {
+void Object::setScale(float sx, float sy, float sz) {
 	m_scale.set(sx, sy, sz);
 }
 
-void Object::setScale(const Vector3f &scale) const {
+void Object::setScale(const Vector3f &scale) {
 	m_scale = scale;
 }
 
-void Object::setScale(float s) const {
+void Object::setScale(float s) {
 	setScale(s, s, s);
 }
 
-void Object::setPosition(float x, float y, float z) const {
+void Object::setPosition(float x, float y, float z) {
 	m_position.set(x, y, z);
 }
 
-void Object::setPosition(const Vector3f &position) const {
+void Object::setPosition(const Vector3f &position) {
 	m_position = position;
 }
 
-void Object::setOrientation(const Vector3f &axis, float degrees) const {
+void Object::setOrientation(const Vector3f &axis, float degrees) {
 	m_orientation.set(axis, degrees);
 }
 
-void Object::setOrientation(float pitch, float yaw, float roll) const {
+void Object::setOrientation(float pitch, float yaw, float roll) {
 	m_orientation.fromPitchYawRoll(pitch, yaw, roll);
 }
 
-void Object::setOrientation(const Vector3f &eulerAngle) const {
+void Object::setOrientation(const Vector3f &eulerAngle) {
 	m_orientation.fromPitchYawRoll(eulerAngle[0], eulerAngle[1], eulerAngle[2]);
 }
 
-void Object::setOrientation(const Quaternion &orientation) const {
+void Object::setOrientation(const Quaternion &orientation) {
 	m_orientation = orientation;
 }
 
-void Object::setOrientation(float x, float y, float z, float w) const {
+void Object::setOrientation(float x, float y, float z, float w) {
 	m_orientation.set(x, y, z, w);
 }
 

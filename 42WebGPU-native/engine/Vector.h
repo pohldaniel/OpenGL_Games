@@ -44,7 +44,7 @@ public:
 	Vector2f(const Vector3f& vec);
 	Vector2f(const Vector4f& vec);
 	Vector2f(Vector2f const& rhs);
-	Vector2f(Vector2f&& rhs);
+	Vector2f(Vector2f&& rhs) noexcept;
 	~Vector2f() = default;
 
 	void set(float x_, float y_);
@@ -69,7 +69,7 @@ public:
 	float operator[](int index) const;
 
 	Vector2f& operator=(const Vector2f& rhs);
-	Vector2f &operator=(Vector2f&& rhs);
+	Vector2f &operator=(Vector2f&& rhs) noexcept;
 	Vector2f& operator+=(const Vector2f &rhs);
 	Vector2f& operator-=(const Vector2f &rhs);
 	Vector2f& operator*=(float scalar);
@@ -115,7 +115,7 @@ public:
 	Vector3f(float x_, float y_, float z_);
 	Vector3f(const float array[3]);
 	Vector3f(Vector3f const& rhs);
-	Vector3f(Vector3f&& rhs);
+	Vector3f(Vector3f&& rhs) noexcept;
 	Vector3f(const Vector4f& vec);
 	~Vector3f() = default;
 
@@ -139,7 +139,7 @@ public:
 	float* getData();
 
 	Vector3f &operator=(const Vector3f& rhs);
-	Vector3f &operator=(Vector3f&& rhs);
+	Vector3f &operator=(Vector3f&& rhs) noexcept;
 	Vector3f &operator+=(const Vector3f &rhs);
 	Vector3f &operator-=(const Vector3f &rhs);
 	Vector3f &operator*=(const Vector3f &rhs);
@@ -154,6 +154,7 @@ public:
 
 	Vector3f operator*(float scalar) const;
 	Vector3f operator/(float scalar) const;
+	operator std::array<float, 3>() const;
 
 	bool zero();
 
@@ -197,14 +198,14 @@ public:
 	Vector4f(const float array[4]);
 	Vector4f(const Vector3f &rhs, float w = 1.0f);
 	Vector4f(Vector4f const& rhs);
-	Vector4f(Vector4f&& rhs);
+	Vector4f(Vector4f&& rhs) noexcept;
 	~Vector4f() = default;
 
 	float &operator[](int index);
 	float operator[](int index) const;
 
 	Vector4f &operator=(const Vector4f &rhs);
-	Vector4f &operator=(Vector4f&& rhs);
+	Vector4f &operator=(Vector4f&& rhs) noexcept;
 	Vector4f &operator+=(const Vector4f &rhs);
 	Vector4f &operator-=(const Vector4f &rhs);
 	Vector4f &operator*=(const Vector4f &rhs);
@@ -217,6 +218,7 @@ public:
 	Vector4f operator-(const Vector4f &rhs) const;
 	Vector4f operator*(const Vector4f &rhs) const;
 	Vector4f operator/(const Vector4f &rhs) const;
+	operator std::array<float, 4>() const;
 
 	void set(float x_, float y_, float z_, float w_);
 	void normalize3();
@@ -270,13 +272,13 @@ public:
 	Matrix4f(const float array[16]);
 	Matrix4f(const Vector3f& pos, const Quaternion& quat, const Vector3f& scale);
 	Matrix4f(Matrix4f const& rhs);
-	Matrix4f(Matrix4f&& rhs);
+	Matrix4f(Matrix4f&& rhs) noexcept;
 	~Matrix4f() = default;
 
 	float *operator[](int row);
 	const float *operator[](int row) const;
 	Matrix4f& operator=(const Matrix4f& rhs);
-	Matrix4f& operator=(Matrix4f&& rhs);
+	Matrix4f& operator=(Matrix4f&& rhs) noexcept;
 	Matrix4f& operator+=(const Matrix4f& rhs);
 	Matrix4f& operator*=(const Matrix4f& rhs);
 	Matrix4f& operator^=(const Matrix4f& rhs);
@@ -465,7 +467,7 @@ public:
 	Quaternion(const Vector3f &xAxis, const Vector3f &yAxis, const Vector3f &zAxis);
 	Quaternion(const Vector3f &directionXZ);
 	Quaternion(Quaternion const& rhs);
-	Quaternion(Quaternion&& rhs);
+	Quaternion(Quaternion&& rhs) noexcept;
 	explicit Quaternion(const Matrix4f &m);
 	~Quaternion() = default;
 
@@ -475,7 +477,7 @@ public:
 	bool operator!=(const Quaternion &rhs) const;
 
 	Quaternion &operator=(const Quaternion &rhs);
-	Quaternion &operator=(Quaternion&& rhs);
+	Quaternion &operator=(Quaternion&& rhs) noexcept;
 	Quaternion &operator+=(const Quaternion &rhs);
 	Quaternion &operator-=(const Quaternion &rhs);
 	Quaternion &operator*=(const Quaternion &rhs);

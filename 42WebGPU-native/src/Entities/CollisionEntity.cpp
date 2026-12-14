@@ -13,14 +13,14 @@ void CollisionEntity::update(float dt) {
 
 }
 
-void CollisionEntity::setPosition(const float x, const float y, const float z) const {
+void CollisionEntity::setPosition(const float x, const float y, const float z) {
     btTransform transform = m_collisionObject->getWorldTransform();
     transform.setOrigin(btVector3(x, y, z));
     
     m_collisionObject->setWorldTransform(transform);
 }
 
-void CollisionEntity::setOrientation(const float x, const float y, const float z, const float w) const {
+void CollisionEntity::setOrientation(const float x, const float y, const float z, const float w) {
     btTransform transform = m_collisionObject->getWorldTransform();
     transform.setRotation(btQuaternion(x, y, z, w));
 

@@ -40,6 +40,7 @@
 #include <States/WireframeOverlay.h>
 #include <States/WaterSimulation.h>
 #include <States/VolumetricTexture.h>
+#include <States/ShapeCulling.h>
 
 #include "Application.h"
 #include "Globals.h"
@@ -359,7 +360,7 @@ void Application::initStates() {
 	//Machine->addStateAtTop(new VideoDecode(*Machine));
 	//Machine->addStateAtTop(new Cubes(*Machine));
 	//Machine->addStateAtTop(new Isometric(*Machine));
-	Machine->addStateAtTop(new Menu(*Machine));
+	//Machine->addStateAtTop(new Menu(*Machine));
 	//Machine->addStateAtTop(new Controller(*Machine));
 	//Machine->addStateAtTop(new HDRBloom(*Machine));
 	//Machine->addStateAtTop(new ABuffer(*Machine));
@@ -368,6 +369,7 @@ void Application::initStates() {
 	//Machine->addStateAtTop(new WireframeOverlay(*Machine));
 	//Machine->addStateAtTop(new WaterSimulation(*Machine));
 	//Machine->addStateAtTop(new VolumetricTexture(*Machine));
+	Machine->addStateAtTop(new ShapeCulling(*Machine));
 }
 
 void Application::processEvent(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {

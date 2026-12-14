@@ -30,14 +30,13 @@ private:
 
     void workerThreadLoop();
 
-    // Die Queues halten jetzt einfach Pointer auf das Interface
     std::deque<ILoadingListener*> m_backgroundQueue;
     std::deque<ILoadingListener*> m_mainThreadQueue;
 
     std::vector<std::thread> m_workers;
-    std::mutex               m_queueMutex;
-    std::condition_variable  m_cv;
-    std::atomic<bool>        m_shutdown{ false };
+    std::mutex m_queueMutex;
+    std::condition_variable m_cv;
+    std::atomic<bool> m_shutdown{ false };
 
     static LoadingManager Instance;
 };

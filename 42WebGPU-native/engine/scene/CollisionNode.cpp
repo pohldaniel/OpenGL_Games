@@ -26,12 +26,13 @@ const Matrix4f& CollisionNode::getWorldTransformation() const {
     }else {
         transform = m_collisionObject->getWorldTransform();
     }
+    auto* ref = const_cast<CollisionNode*>(this);
 
     btVector3 pos = transform.getOrigin();
-    setPosition(pos.x(), pos.y(), pos.z());
+    ref->setPosition(pos.x(), pos.y(), pos.z());
 
     btQuaternion quat = transform.getRotation();
-    setOrientation(quat.x(), quat.y(), quat.z(), quat.w());
+    ref->setOrientation(quat.x(), quat.y(), quat.z(), quat.w());
 
     return SceneNode::getWorldTransformation();
 }

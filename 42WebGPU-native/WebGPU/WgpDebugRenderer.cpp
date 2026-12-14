@@ -1,0 +1,275 @@
+#include <array>
+#include <WebGPU/WgpContext.h>
+#include "WgpDebugRenderer.h"
+
+WgpDebugRenderer WgpDebugRenderer::Instance;
+
+WgpDebugRenderer::WgpDebugRenderer() {
+
+}
+
+WgpDebugRenderer::~WgpDebugRenderer() {
+    shutDown();
+}
+
+void WgpDebugRenderer::init() {
+    initPipelines();
+    std::fill(std::begin(m_viewProjection), std::end(m_viewProjection), 0.0f);
+}
+
+void WgpDebugRenderer::addLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color) {
+    m_lineVertices.push_back({ from[0], from[1], from[2], color[0], color[1], color[2], color[3] });
+    m_lineVertices.push_back({ to[0], to[1], to[2], color[0], color[1], color[2], color[3] });
+}
+
+void WgpDebugRenderer::addTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color) {
+    addLine(a, b, color);
+    addLine(b, c, color);
+    addLine(c, a, color);
+}
+
+void WgpDebugRenderer::OnBoundingBox(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color) {
+    std::array<float, 3> p000 = { min[0], min[1], min[2] };
+    std::array<float, 3> p100 = { max[0], min[1], min[2] };
+    std::array<float, 3> p010 = { min[0], max[1], min[2] };
+    std::array<float, 3> p110 = { max[0], max[1], min[2] };
+    std::array<float, 3> p001 = { min[0], min[1], max[2] };
+    std::array<float, 3> p101 = { max[0], min[1], max[2] };
+    std::array<float, 3> p011 = { min[0], max[1], max[2] };
+    std::array<float, 3> p111 = { max[0], max[1], max[2] };
+
+    addLine(p000, p100, color); 
+    addLine(p100, p101, color); 
+    addLine(p101, p001, color); 
+    addLine(p001, p000, color);
+    addLine(p010, p110, color);
+    addLine(p110, p111, color); 
+    addLine(p111, p011, color); 
+    addLine(p011, p010, color);
+    addLine(p000, p010, color); 
+    addLine(p100, p110, color); 
+    addLine(p101, p111, color); 
+    addLine(p001, p011, color);
+}
+
+void WgpDebugRenderer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
+
+    wgpuQueueWriteBuffer(wgpContext.queue, m_unifromBuffer, 0u, m_viewProjection, 64u);
+
+    WGPURenderPassColorAttachment renderPassColorAttachment = renderPassDescriptor.colorAttachments[0];
+    renderPassColorAttachment.loadOp = WGPULoadOp::WGPULoadOp_Load;
+
+    WGPURenderPassDescriptor rndrPssDscrptor = renderPassDescriptor;
+    rndrPssDscrptor.colorAttachments = &renderPassColorAttachment;
+
+    WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &rndrPssDscrptor);
+
+    if (!m_lineVertices.empty()) {       
+        uint64_t writeSize = m_lineVertices.size() * sizeof(DebugVertex);
+        wgpuQueueWriteBuffer(wgpContext.queue, m_lineBuffer, 0, m_lineVertices.data(), writeSize);
+
+        wgpuRenderPassEncoderSetPipeline(renderPassEncoder, m_linePipeline);
+        wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0, m_bindGroup, 0, NULL);
+        wgpuRenderPassEncoderSetVertexBuffer(renderPassEncoder, 0, m_lineBuffer, 0, writeSize);
+        wgpuRenderPassEncoderDraw(renderPassEncoder, (uint32_t)m_lineVertices.size(), 1, 0, 0);
+
+    }
+
+    if (!m_triangleVertices.empty()) {
+        uint64_t writeSize = m_triangleVertices.size() * sizeof(DebugVertex);
+        wgpuQueueWriteBuffer(wgpContext.queue, m_triangleBuffer, 0, m_triangleVertices.data(), writeSize);
+
+        wgpuRenderPassEncoderSetPipeline(renderPassEncoder, m_trianglePipeline);
+        wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0, m_bindGroup, 0, NULL);
+        wgpuRenderPassEncoderSetVertexBuffer(renderPassEncoder, 0, m_triangleBuffer, 0, writeSize);
+        wgpuRenderPassEncoderDraw(renderPassEncoder, (uint32_t)m_triangleVertices.size(), 1, 0, 0);
+    }
+    wgpuRenderPassEncoderEnd(renderPassEncoder);
+    wgpuRenderPassEncoderRelease(renderPassEncoder);
+
+    m_lineVertices.clear();
+    m_triangleVertices.clear();
+}
+
+void WgpDebugRenderer::shutDown() {
+    m_lineVertices.clear();
+    m_triangleVertices.clear();
+
+    if (m_lineBuffer) {
+        wgpuBufferDestroy(m_lineBuffer);
+        wgpuBufferRelease(m_lineBuffer);
+        m_lineBuffer = NULL;
+    }
+
+    if (m_triangleBuffer) {
+        wgpuBufferDestroy(m_triangleBuffer);
+        wgpuBufferRelease(m_triangleBuffer);
+        m_triangleBuffer = NULL;
+    }
+
+    if (m_unifromBuffer) {
+        wgpuBufferDestroy(m_unifromBuffer);
+        wgpuBufferRelease(m_unifromBuffer);
+        m_unifromBuffer = NULL;
+    }
+
+    if (m_bindGroup) {
+        wgpuBindGroupRelease(m_bindGroup);
+        m_bindGroup = NULL;
+    }
+
+    if (m_linePipeline) {
+        wgpuRenderPipelineRelease(m_linePipeline);
+        m_linePipeline = NULL;
+    }
+
+    if (m_trianglePipeline) {
+        wgpuRenderPipelineRelease(m_trianglePipeline);
+        m_trianglePipeline = NULL;
+    }
+}
+
+void WgpDebugRenderer::initPipelines() {
+
+    WGPUBufferDescriptor lineDescriptor = {};
+    lineDescriptor.label = WGPU_STR("DebugDrawer Line Vertex Buffer");
+    lineDescriptor.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
+    lineDescriptor.size = m_maxLineVertices * sizeof(DebugVertex);
+    lineDescriptor.mappedAtCreation = false;
+    m_lineBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &lineDescriptor);
+
+    WGPUBufferDescriptor triangleDesc = {};
+    triangleDesc.label = WGPU_STR("DebugDrawer Triangle Vertex Buffer");
+    triangleDesc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
+    triangleDesc.size = m_maxTriangleVertices * sizeof(DebugVertex);
+    triangleDesc.mappedAtCreation = false;
+    m_triangleBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &triangleDesc);
+
+    std::vector<WGPUVertexAttribute> vertexAttribute = std::vector<WGPUVertexAttribute>(2);
+
+    vertexAttribute[0].shaderLocation = 0u;
+    vertexAttribute[0].format = WGPUVertexFormat::WGPUVertexFormat_Float32x3;
+    vertexAttribute[0].offset = 0u;
+
+    vertexAttribute[1].shaderLocation = 1u;
+    vertexAttribute[1].format = WGPUVertexFormat::WGPUVertexFormat_Float32x4;
+    vertexAttribute[1].offset = 3 * sizeof(float);
+
+    WGPUVertexBufferLayout vertexBufferLayout = {};
+    vertexBufferLayout.attributeCount = (uint32_t)vertexAttribute.size();
+    vertexBufferLayout.attributes = vertexAttribute.data();
+    vertexBufferLayout.arrayStride = 28u;
+    vertexBufferLayout.stepMode = WGPUVertexStepMode::WGPUVertexStepMode_Vertex;
+
+    WGPUShaderModule shaderModule = wgpCreateShaderFromFile("res/shader/physics_debug.wgsl");
+
+    WGPUBindGroupLayoutEntry bindGroupLayoutEntry = {};
+    bindGroupLayoutEntry.binding = 0;
+    bindGroupLayoutEntry.visibility = WGPUShaderStage_Vertex;
+    bindGroupLayoutEntry.buffer.type = WGPUBufferBindingType_Uniform;
+
+    WGPUBindGroupLayoutDescriptor bindGroupLayoutDescriptor = {};
+    bindGroupLayoutDescriptor.entryCount = 1;
+    bindGroupLayoutDescriptor.entries = &bindGroupLayoutEntry;
+    WGPUBindGroupLayout bindGroupLayout = wgpuDeviceCreateBindGroupLayout(wgpContext.device, &bindGroupLayoutDescriptor);
+
+    WGPUPipelineLayoutDescriptor pipelineLayoutDescriptor = {};
+    pipelineLayoutDescriptor.bindGroupLayoutCount = 1;
+    pipelineLayoutDescriptor.bindGroupLayouts = &bindGroupLayout;
+    WGPUPipelineLayout pipelineLayout = wgpuDeviceCreatePipelineLayout(wgpContext.device, &pipelineLayoutDescriptor);
+
+    WGPUVertexState vertexState = {};
+    vertexState.module = shaderModule;
+    vertexState.entryPoint = WGPU_STR("vs_main");
+    vertexState.bufferCount = 1u;
+    vertexState.buffers = &vertexBufferLayout;
+
+    WGPUBlendState blendState = {};
+    blendState.color.srcFactor = WGPUBlendFactor_SrcAlpha;
+    blendState.color.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
+    blendState.color.operation = WGPUBlendOperation_Add;
+    blendState.alpha.srcFactor = WGPUBlendFactor_One;
+    blendState.alpha.dstFactor = WGPUBlendFactor_Zero;
+    blendState.alpha.operation = WGPUBlendOperation_Add;
+
+    WGPUColorTargetState colorTargetState = {};
+    colorTargetState.format = wgpContext.colorFormat;
+    colorTargetState.blend = &blendState;
+    colorTargetState.writeMask = WGPUColorWriteMask_All;
+
+    WGPUFragmentState fragmentState = {};
+    fragmentState.module = shaderModule;
+    fragmentState.entryPoint = WGPU_STR("fs_main");
+    fragmentState.targetCount = 1u;
+    fragmentState.targets = &colorTargetState;
+
+    WGPUDepthStencilState depthStencilState = {};
+    depthStencilState.nextInChain = NULL;
+    depthStencilState.format = wgpContext.depthFormat;
+    depthStencilState.depthWriteEnabled = WGPUOptionalBool::WGPUOptionalBool_False;
+    depthStencilState.depthCompare = WGPUCompareFunction::WGPUCompareFunction_Less;
+
+    depthStencilState.stencilFront.compare = WGPUCompareFunction::WGPUCompareFunction_Always;
+    depthStencilState.stencilFront.failOp = WGPUStencilOperation::WGPUStencilOperation_Keep;
+    depthStencilState.stencilFront.depthFailOp = WGPUStencilOperation::WGPUStencilOperation_Keep;
+    depthStencilState.stencilFront.passOp = WGPUStencilOperation::WGPUStencilOperation_Keep;
+    depthStencilState.stencilBack.compare = WGPUCompareFunction::WGPUCompareFunction_Always;
+    depthStencilState.stencilBack.failOp = WGPUStencilOperation::WGPUStencilOperation_Keep;
+    depthStencilState.stencilBack.depthFailOp = WGPUStencilOperation::WGPUStencilOperation_Keep;
+    depthStencilState.stencilBack.passOp = WGPUStencilOperation::WGPUStencilOperation_Keep;
+    depthStencilState.stencilReadMask = 0u;
+    depthStencilState.stencilWriteMask = 0u;
+    depthStencilState.depthBias = 0;
+    depthStencilState.depthBiasSlopeScale = 0.0f;
+    depthStencilState.depthBiasClamp = 0.0f;
+
+    WGPURenderPipelineDescriptor renderPipelineDescriptor = {};
+    renderPipelineDescriptor.layout = pipelineLayout;
+    renderPipelineDescriptor.vertex = vertexState;
+    renderPipelineDescriptor.fragment = &fragmentState;
+    renderPipelineDescriptor.depthStencil = &depthStencilState;
+    renderPipelineDescriptor.multisample.count = 1u;
+    renderPipelineDescriptor.multisample.mask = ~0u;
+    renderPipelineDescriptor.multisample.alphaToCoverageEnabled = WGPUOptionalBool::WGPUOptionalBool_False;
+    renderPipelineDescriptor.primitive.stripIndexFormat = WGPUIndexFormat_Undefined;
+    renderPipelineDescriptor.primitive.cullMode = WGPUCullMode_None;
+
+    renderPipelineDescriptor.primitive.topology = WGPUPrimitiveTopology_LineList;
+    m_linePipeline = wgpuDeviceCreateRenderPipeline(wgpContext.device, &renderPipelineDescriptor);
+
+    renderPipelineDescriptor.primitive.topology = WGPUPrimitiveTopology_TriangleList;
+    m_trianglePipeline = wgpuDeviceCreateRenderPipeline(wgpContext.device, &renderPipelineDescriptor);
+
+    WGPUBufferDescriptor bufferDesc = {};
+    bufferDesc.label = WGPU_STR("uniform_buf");
+    bufferDesc.size = 16u * sizeof(float);;
+    bufferDesc.usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform;
+    bufferDesc.mappedAtCreation = false;
+
+    m_unifromBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &bufferDesc);
+
+    std::vector<WGPUBindGroupEntry> bindGroupEntries(1);
+    bindGroupEntries[0].binding = 0u;
+    bindGroupEntries[0].buffer = m_unifromBuffer;
+    bindGroupEntries[0].offset = 0u;
+    bindGroupEntries[0].size = 16u * sizeof(float);
+
+    WGPUBindGroupDescriptor bindGroupDesc = {};
+    bindGroupDesc.layout = bindGroupLayout;
+    bindGroupDesc.entryCount = (uint32_t)bindGroupEntries.size();
+    bindGroupDesc.entries = bindGroupEntries.data();
+
+    m_bindGroup = wgpuDeviceCreateBindGroup(wgpContext.device, &bindGroupDesc);
+
+    wgpuBindGroupLayoutRelease(bindGroupLayout);
+    wgpuPipelineLayoutRelease(pipelineLayout);
+    wgpuShaderModuleRelease(shaderModule);
+}
+
+float(&WgpDebugRenderer::getViewProjection())[16]{
+    return m_viewProjection;
+}
+
+WgpDebugRenderer& WgpDebugRenderer::Get() {
+    return Instance;
+}

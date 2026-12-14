@@ -12,7 +12,7 @@
 #include "Capsule.h"
 #include "Segment.h"
 
-Shape::Shape() : m_stride(0u) {
+Shape::Shape() : m_stride(0u), m_min({ FLT_MAX ,FLT_MAX ,FLT_MAX }), m_max({ FLT_MIN ,FLT_MIN ,FLT_MIN }) {
 
 }
 
@@ -24,18 +24,24 @@ Shape::Shape(Shape const& rhs) {
 	m_vertexBuffer = rhs.m_vertexBuffer;
 	m_indexBuffer = rhs.m_indexBuffer;
 	m_stride = rhs.m_stride;
+	m_min = rhs.m_min;
+	m_max = rhs.m_max;
 }
 
 Shape::Shape(Shape&& rhs) noexcept {
 	m_vertexBuffer = rhs.m_vertexBuffer;
 	m_indexBuffer = rhs.m_indexBuffer;
 	m_stride = rhs.m_stride;
+	m_min = rhs.m_min;
+	m_max = rhs.m_max;	
 }
 
 Shape& Shape::operator=(const Shape& rhs) {
 	m_vertexBuffer = rhs.m_vertexBuffer;
 	m_indexBuffer = rhs.m_indexBuffer;
 	m_stride = rhs.m_stride;
+	m_min = rhs.m_min;
+	m_max = rhs.m_max;
 	return *this;
 }
 
@@ -43,6 +49,8 @@ Shape& Shape::operator=(Shape&& rhs) noexcept {
 	m_vertexBuffer = rhs.m_vertexBuffer;
 	m_indexBuffer = rhs.m_indexBuffer;
 	m_stride = rhs.m_stride;
+	m_min = rhs.m_min;
+	m_max = rhs.m_max;
 	return *this;
 }
 
@@ -58,60 +66,72 @@ void Shape::fromBuffer(const std::vector<float>& vertexBuffer, const std::vector
 
 	m_indexBuffer.reserve(indexBuffer.size());
 	std::copy(indexBuffer.begin(), indexBuffer.end(), std::back_inserter(m_indexBuffer));
+	calculateMinMax();
 }
 
 void Shape::buildCube(const std::array<float, 3>& position, const std::array<float, 3>& size, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Cube::BuildMesh4Q(position, size, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildSphere(const std::array<float, 3>& position, float radius, float randomness, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Sphere::BuildMesh(position, radius, randomness, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildTorus(const std::array<float, 3>& position, float radius, float tubeRadius, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Torus::BuildMesh(position, radius, tubeRadius, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildTorusKnot(const std::array<float, 3>& position, float radius, float tubeRadius, unsigned int p, unsigned int q, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	TorusKnot::BuildMesh(position, radius, tubeRadius, p, q, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildSpiral(const std::array<float, 3>& position, float radius, float tubeRadius, float length, unsigned int numRotations, bool repeatTexture, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Spiral::BuildMesh(position, radius, tubeRadius, length, numRotations, repeatTexture, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildQuadXY(const  std::array<float, 3>& position, const std::array<float, 2>& size, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Quad::BuildMeshXY(position, size, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 void Shape::buildQuadXZ(const  std::array<float, 3>& position, const std::array<float, 2>& size, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Quad::BuildMeshXZ(position, size, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildCylinder(const std::array<float, 3>& position, float baseRadius, float topRadius, float length, bool bottom, bool top, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Cylinder::BuildMesh(position, baseRadius, topRadius, length, bottom, top, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildCapsule(const std::array<float, 3>& position, float radius, float length, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Capsule::BuildMesh(position, radius, length, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildSegmentXY(const std::array<float, 3>& position, float radius, float startAngle, float endAngle, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Segment::BuildMeshXY(position, radius, startAngle, endAngle, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 void Shape::buildSegmentXZ(const std::array<float, 3>& position, float radius, float startAngle, float endAngle, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {
 	Segment::BuildMeshXZ(position, radius, startAngle, endAngle, uResolution, vResolution, generateTexels, generateNormals, generateTangents, m_vertexBuffer, m_indexBuffer);
 	m_stride = 3u + 2u * generateTexels + 3u * generateNormals + 6u * generateTangents;
+	calculateMinMax();
 }
 
 const std::vector<float>& Shape::getVertexBuffer() const {
@@ -124,6 +144,14 @@ const std::vector<unsigned int>& Shape::getIndexBuffer() const {
 
 unsigned int Shape::getStride() const {
 	return m_stride;
+}
+
+const std::array<float, 3>& Shape::getMin() const {
+	return m_min;
+}
+
+const std::array<float, 3>& Shape::getMax() const {
+	return m_max;
 }
 
 std::vector<float>& Shape::vertexBuffer() const {
@@ -207,6 +235,10 @@ void Shape::rotate(float pitch, float yaw, float roll) {
 
 void Shape::translate(float dx, float dy, float dz) {
 	Shape::Translate(dx, dy, dz, m_vertexBuffer, m_stride);
+}
+
+void Shape::calculateMinMax() {
+	Shape::CalculateMinMax(m_vertexBuffer, m_stride, m_min, m_max);
 }
 
 void Shape::Rewind(std::vector<unsigned int>& indexBuffer) {
@@ -306,6 +338,24 @@ void Shape::Translate(float dx, float dy, float dz, std::vector<float>& vertexBu
 		vertexBuffer[i + 1u] += dy;
 		vertexBuffer[i + 2u] += dz;
 	}
+}
+
+void Shape::CalculateMinMax(const std::vector<float>& vertexBuffer, unsigned int stride, std::array<float, 3>& min, std::array<float, 3>& max) {
+	float xmin = FLT_MAX, ymin = FLT_MAX, zmin = FLT_MAX;
+	float xmax = -FLT_MAX, ymax = -FLT_MAX, zmax = -FLT_MAX;
+
+	for (size_t i = 0; i < vertexBuffer.size(); i = i + stride) {
+		xmin = (std::min)(vertexBuffer[i], xmin);
+		ymin = (std::min)(vertexBuffer[i + 1u], ymin);
+		zmin = (std::min)(vertexBuffer[i + 2u], zmin);
+
+		xmax = (std::max)(vertexBuffer[i], xmax);
+		ymax = (std::max)(vertexBuffer[i + 1u], ymax);
+		zmax = (std::max)(vertexBuffer[i + 2u], zmax);
+	}
+
+	min = { xmin, ymin, zmin };
+	max = { xmax, ymax, zmax };
 }
 
 std::array<float, 3> Shape::Normalize(const std::array<float, 3>& v) {

@@ -22,6 +22,5 @@ struct BatchQueue{
 	bool hasBatches() const;
 	size_t getSize();
 
-
 	std::vector<Batch> m_batches;
 };

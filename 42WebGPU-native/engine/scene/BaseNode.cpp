@@ -26,7 +26,7 @@ BaseNode& BaseNode::operator=(BaseNode&& rhs) noexcept {
 	return *this;
 }
 
-void BaseNode::OnTransformChanged() const {
+void BaseNode::OnTransformChanged() {
 
 	if (m_isDirty) {
 		return;
@@ -39,52 +39,52 @@ void BaseNode::OnTransformChanged() const {
 	m_isDirty = true;
 }
 
-void BaseNode::setScale(const float sx, const float sy, const float sz) const {
+void BaseNode::setScale(const float sx, const float sy, const float sz) {
 	Object::setScale(sx, sy, sz);
 	OnTransformChanged();
 }
 
-void BaseNode::setScale(const Vector3f& scale) const {
+void BaseNode::setScale(const Vector3f& scale) {
 	Object::setScale(scale);
 	OnTransformChanged();
 }
 
-void BaseNode::setScale(const float s) const {
+void BaseNode::setScale(const float s) {
 	Object::setScale(s);
 	OnTransformChanged();
 }
 
-void BaseNode::setPosition(const float x, const float y, const float z) const {
+void BaseNode::setPosition(const float x, const float y, const float z) {
 	Object::setPosition(x, y, z);
 	OnTransformChanged();
 }
 
-void BaseNode::setPosition(const Vector3f& position) const {
+void BaseNode::setPosition(const Vector3f& position) {
 	Object::setPosition(position);
 	OnTransformChanged();	
 }
 
-void BaseNode::setOrientation(const Vector3f& axis, float degrees) const {
+void BaseNode::setOrientation(const Vector3f& axis, float degrees) {
 	Object::setOrientation(axis, degrees);
 	OnTransformChanged();
 }
 
-void BaseNode::setOrientation(const float degreesX, const float degreesY, const float degreesZ) const {
+void BaseNode::setOrientation(const float degreesX, const float degreesY, const float degreesZ) {
 	Object::setOrientation(degreesX, degreesY, degreesZ);
 	OnTransformChanged();
 }
 
-void BaseNode::setOrientation(const Vector3f& euler) const {
+void BaseNode::setOrientation(const Vector3f& euler) {
 	Object::setOrientation(euler);
 	OnTransformChanged();
 }
 
-void BaseNode::setOrientation(const Quaternion& orientation) const {
+void BaseNode::setOrientation(const Quaternion& orientation) {
 	Object::setOrientation(orientation);
 	OnTransformChanged();
 }
 
-void BaseNode::setOrientation(const float x, const float y, const float z, const float w) const {
+void BaseNode::setOrientation(const float x, const float y, const float z, const float w) {
 	Object::setOrientation(x, y, z, w);
 	OnTransformChanged();
 }

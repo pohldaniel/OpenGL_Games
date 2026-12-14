@@ -23,18 +23,18 @@ public:
 	virtual const Vector3f& getWorldScale(bool update = true) const = 0;
 	virtual const Quaternion& getWorldOrientation(bool update = true) const = 0;
 
-	void setScale(const float sx, const float sy, const float sz) const override;
-	void setScale(const Vector3f& scale) const override;
-	void setScale(const float s) const override;
+	void setScale(const float sx, const float sy, const float sz) override;
+	void setScale(const Vector3f& scale) override;
+	void setScale(const float s) override;
 
-	void setPosition(const float x, const float y, const float z) const override;
-	void setPosition(const Vector3f& position) const override;
+	void setPosition(const float x, const float y, const float z) override;
+	void setPosition(const Vector3f& position) override;
 
-	void setOrientation(const Vector3f& axis, float degrees) const override;
-	void setOrientation(const float degreesX, const float degreesY, const float degreesZ) const override;
-	void setOrientation(const Vector3f& euler) const override;
-	void setOrientation(const Quaternion& orientation) const override;
-	void setOrientation(const float x, const float y, const float z, const float w) const override;
+	void setOrientation(const Vector3f& axis, float degrees) override;
+	void setOrientation(const float degreesX, const float degreesY, const float degreesZ) override;
+	void setOrientation(const Vector3f& euler) override;
+	void setOrientation(const Quaternion& orientation) override;
+	void setOrientation(const float x, const float y, const float z, const float w) override;
 
 	void translate(const Vector3f& trans) override;
 	void translate(const float dx, const float dy, const float dz) override;
@@ -54,5 +54,5 @@ public:
 
 protected:
 
-	virtual void OnTransformChanged() const;	mutable bool m_isDirty;
+	virtual void OnTransformChanged();	mutable bool m_isDirty;
 };

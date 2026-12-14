@@ -33,6 +33,8 @@ public:
 	const std::vector<float>& getVertexBuffer() const;
 	const std::vector<unsigned int>& getIndexBuffer() const;
 	unsigned int getStride() const;
+	const std::array<float, 3>& getMin() const;
+	const std::array<float, 3>& getMax() const;
 
 	std::vector<float>& vertexBuffer() const;
 	std::vector<unsigned int>& indexBuffer() const;
@@ -44,19 +46,23 @@ public:
 	void scale(float s);
 	void rotate(float pitch, float yaw, float roll);
 	void translate(float dx, float dy, float dz);
-	
+	void calculateMinMax();
+
 private:
 
 	mutable std::vector<unsigned int> m_indexBuffer;
 	mutable std::vector<float> m_vertexBuffer;
 	unsigned int m_stride;
-
-	static std::array<float, 3> Normalize(const std::array<float, 3>& v);
-	static std::array<float, 3> Cross(const std::array<float, 3>& p, const std::array<float, 3>& q);
+	std::array<float, 3> m_min;
+	std::array<float, 3> m_max;
 
 	static void Rewind(std::vector<unsigned int>& indexBuffer);
 	static void FlipNormal(std::vector<float>& vertexBuffer, unsigned int stride);
 	static void Scale(float sx, float sy, float sz, std::vector<float>& vertexBuffer, unsigned int stride);
 	static void Rotate(float pitchR, float yawR, float rollR, std::vector<float>& vertexBuffer, unsigned int stride);
 	static void Translate(float dx, float dy, float dz, std::vector<float>& vertexBuffer, unsigned int stride);
+	static void CalculateMinMax(const std::vector<float>& vertexBuffer, unsigned int stride, std::array<float, 3>& min, std::array<float, 3>& max);
+
+	static std::array<float, 3> Normalize(const std::array<float, 3>& v);
+	static std::array<float, 3> Cross(const std::array<float, 3>& p, const std::array<float, 3>& q);
 };

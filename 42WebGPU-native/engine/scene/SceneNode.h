@@ -18,6 +18,8 @@ public:
 	const Quaternion& getWorldOrientation(bool update = true) const override;
 	void updateWorldTransformation() const;
 
+	virtual void OnRenderAABB() const;
+
 private:
 
 	mutable Matrix4f m_modelMatrix;

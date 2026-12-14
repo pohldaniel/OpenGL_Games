@@ -1,9 +1,10 @@
 #pragma once
 
 #include <engine/shape/Shape.h>
-#include "SceneNode.h"
+#include <engine/BoundingBox.h>
+#include "OctreeNode.h"
 
-class ShapeNode : public SceneNode {
+class ShapeNode : public OctreeNode {
 
 public:
 
@@ -17,4 +18,5 @@ public:
 private:
 
 	const Shape& shape;
+
 };

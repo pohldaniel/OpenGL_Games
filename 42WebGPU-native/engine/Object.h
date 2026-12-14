@@ -71,18 +71,18 @@ public:
 	Object(Object&& rhs) noexcept;
 	Object& operator=(Object&& rhs) noexcept;
 
-	virtual void setScale(float sx, float sy, float sz) const;
-	virtual void setScale(const Vector3f& scale) const;
-	virtual void setScale(float s) const;
+	virtual void setScale(float sx, float sy, float sz);
+	virtual void setScale(const Vector3f& scale);
+	virtual void setScale(float s);
 
-	virtual void setPosition(float x, float y, float z) const;
-	virtual void setPosition(const Vector3f& position) const;
+	virtual void setPosition(float x, float y, float z);
+	virtual void setPosition(const Vector3f& position);
 
-	virtual void setOrientation(const Vector3f& axis, float degrees) const;
-	virtual void setOrientation(float degreesX, float degreesY, float degreesZ) const;
-	virtual void setOrientation(const Vector3f& eulerAngle) const;
-	virtual void setOrientation(const Quaternion& orientation) const;
-	virtual void setOrientation(float x, float y, float z, float w) const;
+	virtual void setOrientation(const Vector3f& axis, float degrees);
+	virtual void setOrientation(float degreesX, float degreesY, float degreesZ);
+	virtual void setOrientation(const Vector3f& eulerAngle);
+	virtual void setOrientation(const Quaternion& orientation);
+	virtual void setOrientation(float x, float y, float z, float w);
 
 	virtual void translate(const Vector3f& trans);
 	virtual void translate(float dx, float dy, float dz);

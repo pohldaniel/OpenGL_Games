@@ -1,3 +1,4 @@
+#include <array>
 #include <iostream>
 #include "vector.h"
 
@@ -33,7 +34,7 @@ Matrix4f::Matrix4f(const Matrix4f& rhs) {
 	mtx[3][0] = rhs[3][0]; mtx[3][1] = rhs[3][1]; mtx[3][2] = rhs[3][2]; mtx[3][3] = rhs[3][3];
 }
 
-Matrix4f::Matrix4f(Matrix4f&& rhs) {
+Matrix4f::Matrix4f(Matrix4f&& rhs) noexcept {
 	mtx[0][0] = rhs[0][0]; mtx[0][1] = rhs[0][1]; mtx[0][2] = rhs[0][2]; mtx[0][3] = rhs[0][3];
 	mtx[1][0] = rhs[1][0]; mtx[1][1] = rhs[1][1]; mtx[1][2] = rhs[1][2]; mtx[1][3] = rhs[1][3];
 	mtx[2][0] = rhs[2][0]; mtx[2][1] = rhs[2][1]; mtx[2][2] = rhs[2][2]; mtx[2][3] = rhs[2][3];
@@ -2336,7 +2337,7 @@ Matrix4f& Matrix4f::operator=(const Matrix4f &rhs) {
 	return *this;
 }
 
-Matrix4f& Matrix4f::operator=(Matrix4f&& rhs) {
+Matrix4f& Matrix4f::operator=(Matrix4f&& rhs) noexcept {
 	mtx[0][0] = rhs[0][0]; mtx[0][1] = rhs[0][1]; mtx[0][2] = rhs[0][2]; mtx[0][3] = rhs[0][3];
 	mtx[1][0] = rhs[1][0]; mtx[1][1] = rhs[1][1]; mtx[1][2] = rhs[1][2]; mtx[1][3] = rhs[1][3];
 	mtx[2][0] = rhs[2][0]; mtx[2][1] = rhs[2][1]; mtx[2][2] = rhs[2][2]; mtx[2][3] = rhs[2][3];
@@ -2615,10 +2616,10 @@ Vector3f operator*(const Vector3f &lhs, const Matrix4f &rhs) {
 }
 
 //friend operator
-Vector3f operator^(const Matrix4f &rhs, const Vector3f &lhs) {
-	return Vector3f((lhs[0] * rhs.mtx[0][0]) + (lhs[1] * rhs.mtx[1][0]) + (lhs[2] * rhs.mtx[2][0]) + rhs.mtx[3][0],
-					(lhs[0] * rhs.mtx[0][1]) + (lhs[1] * rhs.mtx[1][1]) + (lhs[2] * rhs.mtx[2][1]) + rhs.mtx[3][1],
-					(lhs[0] * rhs.mtx[0][2]) + (lhs[1] * rhs.mtx[1][2]) + (lhs[2] * rhs.mtx[2][2]) + rhs.mtx[3][2]);
+Vector3f operator^(const Matrix4f &lhs, const Vector3f &rhs) {
+	return Vector3f((rhs[0] * lhs.mtx[0][0]) + (rhs[1] * lhs.mtx[1][0]) + (rhs[2] * lhs.mtx[2][0]) + lhs.mtx[3][0],
+					(rhs[0] * lhs.mtx[0][1]) + (rhs[1] * lhs.mtx[1][1]) + (rhs[2] * lhs.mtx[2][1]) + lhs.mtx[3][1],
+					(rhs[0] * lhs.mtx[0][2]) + (rhs[1] * lhs.mtx[1][2]) + (rhs[2] * lhs.mtx[2][2]) + lhs.mtx[3][2]);
 }
 
 //friend operator
@@ -2629,11 +2630,11 @@ Vector3f operator^(const Vector3f &lhs, const Matrix4f &rhs) {
 }
 
 //friend operator
-Vector3f operator>>(const Matrix4f& rhs, const Vector3f& lhs) {
-	const float w = rhs.mtx[0][3] * lhs[0] + rhs.mtx[1][3] * lhs[1] + rhs.mtx[2][3] * lhs[2] + rhs.mtx[3][3];
-	return Vector3f(((lhs[0] * rhs.mtx[0][0]) + (lhs[1] * rhs.mtx[1][0]) + (lhs[2] * rhs.mtx[2][0]) + rhs.mtx[3][0]) / w,
-                    ((lhs[0] * rhs.mtx[0][1]) + (lhs[1] * rhs.mtx[1][1]) + (lhs[2] * rhs.mtx[2][1]) + rhs.mtx[3][1]) / w,
-                    ((lhs[0] * rhs.mtx[0][2]) + (lhs[1] * rhs.mtx[1][2]) + (lhs[2] * rhs.mtx[2][2]) + rhs.mtx[3][2]) / w);
+Vector3f operator>>(const Matrix4f& lhs, const Vector3f& rhs) {
+	const float w = lhs.mtx[0][3] * rhs[0] + lhs.mtx[1][3] * rhs[1] + lhs.mtx[2][3] * rhs[2] + lhs.mtx[3][3];
+	return Vector3f(((rhs[0] * lhs.mtx[0][0]) + (rhs[1] * lhs.mtx[1][0]) + (rhs[2] * lhs.mtx[2][0]) + lhs.mtx[3][0]) / w,
+                    ((rhs[0] * lhs.mtx[0][1]) + (rhs[1] * lhs.mtx[1][1]) + (rhs[2] * lhs.mtx[2][1]) + lhs.mtx[3][1]) / w,
+                    ((rhs[0] * lhs.mtx[0][2]) + (rhs[1] * lhs.mtx[1][2]) + (rhs[2] * lhs.mtx[2][2]) + lhs.mtx[3][2]) / w);
 }
 
 //friend operator
@@ -2652,18 +2653,18 @@ Vector3f operator*(const Vector4f &lhs, const Matrix4f &rhs) {
 }
 
 //friend operator
-Vector3f operator*(const Matrix4f &rhs, const Vector4f &lhs) {
-	return Vector3f((lhs[0] * rhs.mtx[0][0]) + (lhs[1] * rhs.mtx[0][1]) + (lhs[2] * rhs.mtx[0][2]) + (lhs[3] * rhs.mtx[0][3]),
-					(lhs[0] * rhs.mtx[1][0]) + (lhs[1] * rhs.mtx[1][1]) + (lhs[2] * rhs.mtx[1][2]) + (lhs[3] * rhs.mtx[1][3]),
-					(lhs[0] * rhs.mtx[2][0]) + (lhs[1] * rhs.mtx[2][1]) + (lhs[2] * rhs.mtx[2][2]) + (lhs[3] * rhs.mtx[2][3]));
+Vector3f operator*(const Matrix4f &lhs, const Vector4f &rhs) {
+	return Vector3f((rhs[0] * lhs.mtx[0][0]) + (rhs[1] * lhs.mtx[0][1]) + (rhs[2] * lhs.mtx[0][2]) + (rhs[3] * lhs.mtx[0][3]),
+					(rhs[0] * lhs.mtx[1][0]) + (rhs[1] * lhs.mtx[1][1]) + (rhs[2] * lhs.mtx[1][2]) + (rhs[3] * lhs.mtx[1][3]),
+					(rhs[0] * lhs.mtx[2][0]) + (rhs[1] * lhs.mtx[2][1]) + (rhs[2] * lhs.mtx[2][2]) + (rhs[3] * lhs.mtx[2][3]));
 }
 
 //friend operator
-Vector4f operator^(const Matrix4f &rhs, const Vector4f &lhs){
-	return Vector4f((lhs[0] * rhs.mtx[0][0]) + (lhs[1] * rhs.mtx[1][0]) + (lhs[2] * rhs.mtx[2][0]) + (lhs[3] * rhs.mtx[3][0]),
-					(lhs[0] * rhs.mtx[0][1]) + (lhs[1] * rhs.mtx[1][1]) + (lhs[2] * rhs.mtx[2][1]) + (lhs[3] * rhs.mtx[3][1]),
-					(lhs[0] * rhs.mtx[0][2]) + (lhs[1] * rhs.mtx[1][2]) + (lhs[2] * rhs.mtx[2][2]) + (lhs[3] * rhs.mtx[3][2]),
-					(lhs[0] * rhs.mtx[0][3]) + (lhs[1] * rhs.mtx[1][3]) + (lhs[2] * rhs.mtx[2][3]) + (lhs[3] * rhs.mtx[3][3])
+Vector4f operator^(const Matrix4f &lhs, const Vector4f &rhs){
+	return Vector4f((rhs[0] * lhs.mtx[0][0]) + (rhs[1] * lhs.mtx[1][0]) + (rhs[2] * lhs.mtx[2][0]) + (rhs[3] * lhs.mtx[3][0]),
+					(rhs[0] * lhs.mtx[0][1]) + (rhs[1] * lhs.mtx[1][1]) + (rhs[2] * lhs.mtx[2][1]) + (rhs[3] * lhs.mtx[3][1]),
+					(rhs[0] * lhs.mtx[0][2]) + (rhs[1] * lhs.mtx[1][2]) + (rhs[2] * lhs.mtx[2][2]) + (rhs[3] * lhs.mtx[3][2]),
+					(rhs[0] * lhs.mtx[0][3]) + (rhs[1] * lhs.mtx[1][3]) + (rhs[2] * lhs.mtx[2][3]) + (rhs[3] * lhs.mtx[3][3])
 	);
 }
 
@@ -2695,7 +2696,7 @@ Vector2f::Vector2f(Vector2f const& rhs) {
 	vec[1] = rhs.vec[1];
 }
 
-Vector2f::Vector2f(Vector2f&& rhs) {
+Vector2f::Vector2f(Vector2f&& rhs) noexcept {
 	vec[0] = rhs.vec[0];
 	vec[1] = rhs.vec[1];
 }
@@ -2813,7 +2814,7 @@ Vector2f &Vector2f::operator=(const Vector2f &rhs) {
 	return *this;
 }
 
-Vector2f &Vector2f::operator=(Vector2f&& rhs) {
+Vector2f &Vector2f::operator=(Vector2f&& rhs) noexcept {
 	vec[0] = rhs.vec[0], vec[1] = rhs.vec[1];
 	return *this;
 }
@@ -2944,7 +2945,7 @@ Vector3f::Vector3f(Vector3f const& rhs) {
 	vec[2] = rhs.vec[2];
 }
 
-Vector3f::Vector3f(Vector3f&& rhs) {
+Vector3f::Vector3f(Vector3f&& rhs) noexcept {
 	vec[0] = rhs.vec[0];
 	vec[1] = rhs.vec[1];
 	vec[2] = rhs.vec[2];
@@ -2969,7 +2970,7 @@ Vector3f &Vector3f::operator=(const Vector3f& rhs) {
 	return *this;
 }
 
-Vector3f &Vector3f::operator=(Vector3f&& rhs) {
+Vector3f &Vector3f::operator=(Vector3f&& rhs) noexcept {
 	vec[0] = rhs.vec[0], vec[1] = rhs.vec[1], vec[2] = rhs.vec[2];
 	return *this;
 }
@@ -3034,6 +3035,10 @@ Vector3f Vector3f::operator*(float scalar) const {
 
 Vector3f Vector3f::operator/(float scalar) const {
 	return Vector3f(vec[0] / scalar, vec[1] / scalar, vec[2] / scalar);
+}
+
+Vector3f::operator std::array<float, 3>() const {
+	return { vec[0], vec[1], vec[2] };
 }
 
 bool Vector3f::zero() {
@@ -3242,7 +3247,7 @@ Vector4f::Vector4f(Vector4f const& rhs) {
 	vec[3] = rhs.vec[3];
 }
 
-Vector4f::Vector4f(Vector4f&& rhs) {
+Vector4f::Vector4f(Vector4f&& rhs) noexcept {
 	vec[0] = rhs.vec[0];
 	vec[1] = rhs.vec[1];
 	vec[2] = rhs.vec[2];
@@ -3270,7 +3275,7 @@ Vector4f &Vector4f::operator=(const Vector4f &rhs) {
 	return *this;
 }
 
-Vector4f &Vector4f::operator=(Vector4f&& rhs) {
+Vector4f &Vector4f::operator=(Vector4f&& rhs) noexcept {
 	vec[0] = rhs.vec[0], vec[1] = rhs.vec[1], vec[2] = rhs.vec[2], vec[3] = rhs.vec[3];
 	return *this;
 }
@@ -3334,6 +3339,10 @@ Vector4f Vector4f::operator/(const Vector4f &rhs) const {
 	Vector4f tmp(*this);
 	tmp /= rhs;
 	return tmp;
+}
+
+Vector4f::operator std::array<float, 4>() const {
+	return { vec[0], vec[1], vec[2], vec[3] };
 }
 
 void Vector4f::normalize3() {
@@ -3441,7 +3450,7 @@ Quaternion::Quaternion(Quaternion const& rhs) {
 	quat[3] = rhs.quat[3];
 }
 
-Quaternion::Quaternion(Quaternion&& rhs) {
+Quaternion::Quaternion(Quaternion&& rhs) noexcept {
 	quat[0] = rhs.quat[0];
 	quat[1] = rhs.quat[1];
 	quat[2] = rhs.quat[2];
@@ -3516,7 +3525,7 @@ Quaternion &Quaternion::operator=(const Quaternion &rhs) {
 	return *this;
 }
 
-Quaternion &Quaternion::operator=(Quaternion&& rhs) {
+Quaternion &Quaternion::operator=(Quaternion&& rhs) noexcept {
 	quat[3] = rhs.quat[3], quat[0] = rhs.quat[0], quat[1] = rhs.quat[1], quat[2] = rhs.quat[2];
 	return *this;
 }
