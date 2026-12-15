@@ -211,7 +211,7 @@ struct WgpContext {
 	std::function<void(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor)> OnDraw = NULL;
 	std::function<void()> OnPostDraw = NULL;
 	std::function<void()> OnSurfaceChange = NULL;
-
+	std::function<void()> OnFrameEnd = NULL;
 private:
 
 	std::unordered_map<std::string, WGPUPipelineLayout> pipelineLayouts;

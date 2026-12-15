@@ -1,5 +1,12 @@
 #include <WebGPU/WgpDebugRenderer.h>
+#include <engine/Camera.h>
 #include "Octree.h"
+#include <iostream>
+
+static const float DEFAULT_OCTREE_SIZE = 100.0f;
+static const int DEFAULT_OCTREE_LEVELS = 8;
+static const int MAX_OCTREE_LEVELS = 255;
+static const size_t MIN_THREADED_UPDATE = 16;
 
 Octant::Octant()
     : m_parent(nullptr), m_numChildren(0), m_level(0), m_childIndex(0),
@@ -20,6 +27,11 @@ void Octant::Initialize(Octant* parent, const BoundingBox& boundingBox, unsigned
     m_halfSize = boundingBox.getSize() * 0.5f;
     m_fittingBox = BoundingBox(m_center - m_halfSize * 2.0f, m_center + m_halfSize * 2.0f);
     markCullingBoxDirty(true);
+
+    m_visibility = VIS_VISIBLE;
+    m_occlusionQueryTimer = OCCLUSION_QUERY_INTERVAL;
+    m_occlusionQueryPending = false;
+    m_numOccluders = 0;
 }
 
 void Octant::OnRenderAABB(const Vector4f& color) {
@@ -63,20 +75,16 @@ unsigned char Octant::getChildIndex(const Vector3f& position) const {
 }
 
 bool Octant::fitBoundingBox(const BoundingBox& box, const Vector3f& boxSize) const {
-    if (!m_parent)
+    if (m_level <= 1 || boxSize[0] >= m_halfSize[0] || boxSize[1] >= m_halfSize[1] || boxSize[2] >= m_halfSize[2]) {
         return true;
-
-    if (boxSize[0] > m_halfSize[0] || boxSize[1] > m_halfSize[1] || boxSize[2] > m_halfSize[2])
-        return false;
-
-    Vector3f quarterSize = m_halfSize * 0.5f;
-    if (box.min[0] <= m_fittingBox.min[0] + quarterSize[0] || box.max[0] >= m_fittingBox.max[0] - quarterSize[0] ||
-        box.min[1] <= m_fittingBox.min[1] + quarterSize[1] || box.max[1] >= m_fittingBox.max[1] - quarterSize[1] ||
-        box.min[2] <= m_fittingBox.min[2] + quarterSize[2] || box.max[2] >= m_fittingBox.max[2] - quarterSize[2]) {
-        return false;
+    }else {
+        Vector3f quarterSize = 0.5f * m_halfSize;
+        if (box.min[0] <= m_fittingBox.min[0] + quarterSize[0] || box.max[0] >= m_fittingBox.max[0] - quarterSize[0] ||
+            box.min[1] <= m_fittingBox.min[1] + quarterSize[1] || box.max[1] >= m_fittingBox.max[1] - quarterSize[1] ||
+            box.min[2] <= m_fittingBox.min[2] + quarterSize[2] || box.max[2] >= m_fittingBox.max[2] - quarterSize[2])
+            return true;
     }
-
-    return true;
+    return false;
 }
 
 void Octant::markCullingBoxDirty(bool force) const {
@@ -89,116 +97,149 @@ void Octant::markCullingBoxDirty(bool force) const {
 }
 
 void Octant::updateCullingBox() const {
-    m_cullingBox = BoundingBox(m_center - m_halfSize, m_center + m_halfSize);
-    for (const OctreeNode* node : m_octreeNodes) {
-        m_cullingBox.merge(node->getWorldBoundingBox());
-    }
+    if (m_cullingBoxDirty) {
+        if (!m_numChildren && m_octreeNodes.empty())
+            m_cullingBox.define(m_center);
+        else {
+            // Use a temporary bounding box for calculations in case many threads call this simultaneously
+            BoundingBox tempBox;
 
-    if (m_numChildren > 0) {
-        for (size_t i = 0; i < NUM_OCTANTS; ++i) {
-            if (m_children[i]) {
-                m_cullingBox.merge(m_children[i]->getCullingBox());
+            for (auto it = m_octreeNodes.begin(); it != m_octreeNodes.end(); ++it)
+                tempBox.merge((*it)->getWorldBoundingBox());
+
+            if (m_numChildren) {
+                for (size_t i = 0; i < NUM_OCTANTS; ++i) {
+                    if (m_children[i])
+                        tempBox.merge(m_children[i]->getCullingBox());
+                }
+            }
+
+            m_cullingBox = tempBox;
+        }
+        m_cullingBoxDirty = false;
+    }
+}
+
+void Octant::OnOcclusionQueryResult(bool visible) {
+    m_occlusionQueryPending = false;
+
+    if (m_visibility != VIS_OUTSIDE_FRUSTUM) {
+        setVisibility(visible ? VIS_VISIBLE : VIS_OCCLUDED, false);
+    }
+}
+
+void Octant::pushVisibilityToChildren(Octant* octant, OctantVisibility newVisibility) {
+    for (size_t i = 0; i < NUM_OCTANTS; ++i) {
+        if (Octant* child = octant->m_children[i]) {
+            child->m_visibility = newVisibility;
+            if (child->m_numChildren > 0) {
+                pushVisibilityToChildren(child, newVisibility);
             }
         }
     }
 }
 
-Octree::Octree(const Camera& camera, const Frustum& frustum, const float& dt)
-    : camera(camera), frustum(frustum), m_dt(dt),
-    m_threadedUpdate(true), m_frameNumber(0), m_useCulling(true) {
-
-    workQueue = WorkQueue::Get();
-    m_octantResults = new ThreadOctantResult[NUM_OCTANT_TASKS];
-    m_reinsertQueues = new std::vector<OctreeNode*>[workQueue ? workQueue->getNumThreads() : 1];
-
-    for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
-        m_collectOctantsTasks[i] = new CollectOctantsTask(this, &Octree::collectOctantsWork);
+void Octant::setVisibility(OctantVisibility newVisibility, bool pushToChildren) {
+    if (newVisibility == VIS_VISIBLE && m_visibility <= VIS_OCCLUDED_UNKNOWN) {
+        newVisibility = VIS_VISIBLE_UNKNOWN;
+        //m_occlusionQueryTimer = 0.0f;
     }
-    m_numPendingReinsertionTasks.store(0);
-    resize(BoundingBox({ -1000.0f, -1000.0f, -1000.0f }, { 1000.0f, 1000.0f, 1000.0f }), 8);
+
+    m_visibility = newVisibility;
+
+    if (pushToChildren && m_numChildren > 0) {
+        pushVisibilityToChildren(this, newVisibility);
+    }
+}
+
+bool Octant::checkNewOcclusionQuery(float dt) {
+    if (m_occlusionQueryPending)
+        return false;
+
+    if (m_visibility != VIS_OCCLUDED) {
+        m_occlusionQueryTimer += dt;
+        if (m_occlusionQueryTimer >= OCCLUSION_QUERY_INTERVAL) {
+            m_occlusionQueryTimer = -OCCLUSION_QUERY_INTERVAL * 0.5f * (static_cast<float>(rand()) / RAND_MAX);
+            return true;
+        }
+        return false;
+    }
+    return true;
+}
+
+Octree::Octree(const Camera& camera, const Frustum& frustum, const float& dt) :
+    m_threadedUpdate(true),
+    workQueue(WorkQueue::Get()),
+    frustum(frustum),
+    camera(camera),
+    m_dt(dt),
+    m_frameNumber(0),
+    m_useCulling(true),
+    m_useOcclusionCulling(true) {
+
+    m_root.Initialize(nullptr, BoundingBox(-DEFAULT_OCTREE_SIZE, DEFAULT_OCTREE_SIZE), DEFAULT_OCTREE_LEVELS, 0);
+
+    m_reinsertTasks.push_back(new ReinsertDrawablesTask(this, &Octree::checkReinsertWork));
+    m_reinsertQueues = new std::vector<OctreeNode*>[workQueue->getNumThreads()];
+
+    m_octantResults = new ThreadOctantResult[NUM_OCTANT_TASKS];
+    m_batchResults = new ThreadBatchResult[workQueue->getNumThreads()];
+
+    for (size_t i = 0; i < NUM_OCTANTS + 1; ++i) {
+        m_collectOctantsTasks[i] = new CollectOctantsTask(this, &Octree::collectOctantsWork);
+        m_collectOctantsTasks[i]->resultIdx = i;
+    }
 }
 
 Octree::~Octree() {
+    for (auto it = m_updateQueue.begin(); it != m_updateQueue.end(); ++it) {
+        OctreeNode* drawable = *it;
+        if (drawable) {
+            drawable->m_octant = nullptr;
+            drawable->m_reinsertQueued = false;
+        }
+    }
+
     deleteChildOctants(&m_root, true);
+
     delete[] m_octantResults;
+    delete[] m_batchResults;
     delete[] m_reinsertQueues;
 
-    for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
+    for (size_t i = 0; i < NUM_OCTANTS + 1; ++i) {
         delete m_collectOctantsTasks[i];
+        m_collectOctantsTasks[i] = nullptr;
     }
-    for (auto* task : m_reinsertTasks) {
-        delete task;
+
+    for (size_t i = 0; i < m_reinsertTasks.size(); ++i) {
+        delete m_reinsertTasks[i];
+        m_reinsertTasks[i] = nullptr;
     }
 }
 
-/*void Octree::update() {
-    if (m_updateQueue.empty())
-        return;
-
-    if (m_threadedUpdate && workQueue && workQueue->getNumThreads() > 1) {
-        size_t numThreads = workQueue->getNumThreads();
-        size_t batchSize = (m_updateQueue.size() + numThreads - 1) / numThreads;
-        std::vector<Task*> tasks;
-
-        for (size_t i = 0; i < numThreads; ++i) {
-            size_t startIdx = i * batchSize;
-            if (startIdx >= m_updateQueue.size()) break;
-            size_t endIdx = std::min(startIdx + batchSize, m_updateQueue.size());
-
-            if (i >= m_reinsertTasks.size()) {
-                m_reinsertTasks.push_back(new ReinsertDrawablesTask(this, &Octree::checkReinsertWork));
-            }
-            m_reinsertTasks[i]->start = &m_updateQueue[startIdx];
-            m_reinsertTasks[i]->end = &m_updateQueue[endIdx - 1] + 1;
-            tasks.push_back(m_reinsertTasks[i]);
-        }
-
-        if (!tasks.empty()) {
-            workQueue->queueTasks(tasks.size(), tasks.data());
-            workQueue->complete();
-        }
-
-        for (size_t i = 0; i < numThreads; ++i) {
-            if (!m_reinsertQueues[i].empty()) {
-                reinsertDrawables(m_reinsertQueues[i]);
-                m_reinsertQueues[i].clear();
-            }
-        }
-    }else {
-        reinsertDrawables(m_updateQueue);
-    }
-
-    m_updateQueue.clear();
-}*/
-
 void Octree::update() {
-    if (m_updateQueue.empty())
-        return;
+    if (m_updateQueue.size()) {
+        setThreadedUpdate(true);
+        size_t nodesPerTask = std::max(MIN_THREADED_UPDATE, m_updateQueue.size() / workQueue->getNumThreads() / 4);
+        size_t taskIdx = 0;
 
-    if (m_threadedUpdate && workQueue && workQueue->getNumThreads() > 1) {
-        size_t numThreads = workQueue->getNumThreads();
-        size_t batchSize = (m_updateQueue.size() + numThreads - 1) / numThreads;
-        std::vector<Task*> tasks;
+        for (size_t start = 0; start < m_updateQueue.size(); start += nodesPerTask) {
+            size_t end = start + nodesPerTask;
+            if (end > m_updateQueue.size())
+                end = m_updateQueue.size();
 
-        for (size_t i = 0; i < numThreads; ++i) {
-            size_t startIdx = i * batchSize;
-            if (startIdx >= m_updateQueue.size()) break;
-            size_t endIdx = std::min(startIdx + batchSize, m_updateQueue.size());
-
-            if (i >= m_reinsertTasks.size()) {
+            if (m_reinsertTasks.size() <= taskIdx)
                 m_reinsertTasks.push_back(new ReinsertDrawablesTask(this, &Octree::checkReinsertWork));
-            }
-            m_reinsertTasks[i]->start = &m_updateQueue[startIdx];
-            m_reinsertTasks[i]->end = &m_updateQueue[endIdx - 1] + 1;
-            tasks.push_back(m_reinsertTasks[i]);
+            m_reinsertTasks[taskIdx]->start = &m_updateQueue[0] + start;
+            m_reinsertTasks[taskIdx]->end = &m_updateQueue[0] + end;
+            ++taskIdx;
         }
 
-        m_numPendingReinsertionTasks.store(static_cast<int>(tasks.size()));
-        workQueue->queueTasks(tasks.size(), tasks.data());
-    }else {
-        reinsertDrawables(m_updateQueue);
-        m_updateQueue.clear();
+        m_numPendingReinsertionTasks.store((int)taskIdx);
+        workQueue->queueTasks(taskIdx, reinterpret_cast<Task**>(&m_reinsertTasks[0]));
     }
+    else
+        m_numPendingReinsertionTasks.store(0);
 }
 
 void Octree::checkReinsertWork(Task* task, unsigned threadIndex) {
@@ -221,101 +262,246 @@ void Octree::checkReinsertWork(Task* task, unsigned threadIndex) {
 }
 
 void Octree::updateOctree() {
-    m_opaqueBatches.clear();
 
-    for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
+    m_rootLevelOctants.clear();
+    m_opaqueBatches.clear();
+    m_occlusionQueries.clear();
+
+    for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i)
         m_octantResults[i].Clear();
+
+    size_t numThreads = workQueue ? workQueue->getNumThreads() : 1;
+    for (size_t i = 0; i < numThreads; ++i)
+        m_batchResults[i].Clear();
+
+    update();
+    finishUpdate();
+
+    setThreadedUpdate(numThreads > 1);
+
+    Octant& rootOctant = m_root;
+    if (!rootOctant.getOctreeNodes().empty()) {
+        m_rootLevelOctants.push_back(&rootOctant);
     }
 
-    if (!m_root.hasChildren() && m_root.getOctreeNodes().empty())
-        return;
-
-    std::vector<Task*> tasks;
-    m_collectOctantsTasks[0]->startOctant = &m_root;
-    m_collectOctantsTasks[0]->resultIdx = 0;
-    tasks.push_back(m_collectOctantsTasks[0]);
-
     for (size_t i = 0; i < NUM_OCTANTS; ++i) {
-        if (Octant* child = m_root.getChild(i)) {
-            m_collectOctantsTasks[i + 1]->startOctant = child;
-            m_collectOctantsTasks[i + 1]->resultIdx = i + 1;
-            tasks.push_back(m_collectOctantsTasks[i + 1]);
+        if (Octant* child = rootOctant.getChild(i))
+            m_rootLevelOctants.push_back(child);
+    }
+
+    if (m_rootLevelOctants.empty()) {
+        setThreadedUpdate(false);
+        return;
+    }
+
+    m_numPendingBatchTasks.store(static_cast<int>(m_rootLevelOctants.size()));
+
+    for (size_t i = 0; i < m_rootLevelOctants.size(); ++i) {
+        m_collectOctantsTasks[i]->startOctant = m_rootLevelOctants[i];
+        m_collectOctantsTasks[i]->resultIdx = i;
+    }
+
+    workQueue->queueTasks(m_rootLevelOctants.size(), reinterpret_cast<Task**>(&m_collectOctantsTasks[0]));
+
+    while (m_numPendingBatchTasks.load() > 0) {
+        if (!workQueue->tryComplete()) {
+            std::this_thread::yield();
         }
     }
 
-    if (m_threadedUpdate && workQueue) {
-        workQueue->queueTasks(tasks.size(), tasks.data());
-        workQueue->complete();
-    }else {
-        for (Task* t : tasks) {
-            t->Complete(0);
+    if (m_useOcclusionCulling) {
+        for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
+            auto& threadQueries = m_octantResults[i].occlusionQueries;
+            m_occlusionQueries.insert(
+                m_occlusionQueries.end(),
+                threadQueries.begin(),
+                threadQueries.end()
+            );
+            //std::cout << "SIZE: " << m_occlusionQueries.size() << " m_dt: " << m_dt << std::endl;
         }
     }
 
     size_t totalBatches = 0;
-    for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
-        totalBatches += m_octantResults[i].opaqueBatches.getSize();
+    for (size_t i = 0; i < numThreads; ++i) {
+        totalBatches += m_batchResults[i].opaqueBatches.size();
     }
     m_opaqueBatches.m_batches.reserve(totalBatches);
 
-    for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
-        auto& threadBatches = m_octantResults[i].opaqueBatches.m_batches;
-        m_opaqueBatches.m_batches.insert(
-            m_opaqueBatches.m_batches.end(),
-            threadBatches.begin(),
-            threadBatches.end()
-        );
+    m_opaqueBatches.clear();
+    for (size_t i = 0; i < m_rootLevelOctants.size(); ++i) {
+        size_t numTasks = m_octantResults[i].batchTaskIdx;
+        if (m_octantResults[i].drawableAcc > 0) {
+            ++numTasks;
+        }
+        for (size_t t = 0; t < numTasks; ++t) {
+            const auto& taskBatches = m_octantResults[i].collectBatchesTasks[t]->batches;
+            m_opaqueBatches.m_batches.insert(
+                m_opaqueBatches.m_batches.end(),
+                taskBatches.begin(),
+                taskBatches.end()
+            );
+        }
     }
 
     m_opaqueBatches.sort(SORT_STATE);
+    workQueue->complete();
+    setThreadedUpdate(false);
+
+    //std::cout << "ROOT LEVEL: " << m_rootLevelOctants.size() << std::endl;
 }
 
-void Octree::collectOctantsWork(Task* task, unsigned threadIndex) {
-    auto* collectTask = static_cast<CollectOctantsTask*>(task);
-    Octant* startOctant = collectTask->startOctant;
-    ThreadOctantResult& result = m_octantResults[collectTask->resultIdx];
+/*void Octree::collectBatchesWork(Task* _task, unsigned threadIndex) {
+    CollectBatchesTask* task = static_cast<CollectBatchesTask*>(_task);
+    ThreadBatchResult& result = m_batchResults[threadIndex];
 
-    if (startOctant == &m_root) {
-        unsigned char planeMask = m_useCulling ? frustum.isInsideMasked(m_root.getCullingBox(), 0x3f) : 0x00;
-        if (planeMask != 0xff && !m_root.getOctreeNodes().empty()) {
-            result.octants.emplace_back(&m_root, planeMask);
-        }
-    }else {
-        collectOctants(startOctant, result, 0x3f);
-    }
+    const std::vector<std::pair<Octant*, unsigned char>>& octants = task->octants;
+    std::vector<Batch>& opaqueQueue = result.opaqueBatches;
 
-    for (const auto& [octant, planeMask] : result.octants) {
-        for (OctreeNode* node : octant->getOctreeNodes()) {
-            const BoundingBox& box = node->getWorldBoundingBox();
+    for (auto it = octants.begin(); it != octants.end(); ++it) {
+        Octant* octant = it->first;
+        unsigned char planeMask = it->second;
+        const std::vector<OctreeNode*>& drawables = octant->getOctreeNodes();
+
+        for (auto dIt = drawables.begin(); dIt != drawables.end(); ++dIt) {
+            OctreeNode* drawable = *dIt;
+            const BoundingBox& box = drawable->getWorldBoundingBox();
+
             if (planeMask == 0 ||
                 (frustum.isInsideMasked(box, planeMask) != 0xff &&
                     frustum.isInsideSAT(box, frustum.m_frustumSATData) != BoundingBox::OUTSIDE)) {
 
-                Batch batch;
-                batch.sortKey = node->getSortKey();
-                batch.octreeNode = node;
-                result.opaqueBatches.m_batches.push_back(batch);
+                drawable->setLastFrameNumber(m_frameNumber);
+
+                Batch newBatch;
+                newBatch.sortKey = drawable->getSortKey();
+                newBatch.octreeNode = drawable;
+                opaqueQueue.push_back(newBatch);
             }
         }
+    }
+
+    m_numPendingBatchTasks.fetch_add(-1);
+}*/
+
+void Octree::collectBatchesWork(Task* _task, unsigned) {
+    CollectBatchesTask* task = static_cast<CollectBatchesTask*>(_task);
+    task->batches.clear(); // Clear previous frame's batches for this task
+
+    for (const auto& [octant, planeMask] : task->octants) {
+        const std::vector<OctreeNode*>& drawables = octant->getOctreeNodes();
+        for (OctreeNode* drawable : drawables) {
+            const BoundingBox& box = drawable->getWorldBoundingBox();
+            if (planeMask == 0 ||
+                (frustum.isInsideMasked(box, planeMask) != 0xff &&
+                    frustum.isInsideSAT(box, frustum.m_frustumSATData) != BoundingBox::OUTSIDE)) {
+
+                drawable->setLastFrameNumber(m_frameNumber);
+
+                Batch newBatch;
+                newBatch.sortKey = drawable->getSortKey();
+                newBatch.octreeNode = drawable;
+                task->batches.push_back(newBatch);
+            }
+        }
+    }
+
+    m_numPendingBatchTasks.fetch_add(-1);
+}
+
+void Octree::collectOctantsWork(Task* task_, unsigned) {
+    CollectOctantsTask* task = static_cast<CollectOctantsTask*>(task_);
+
+    Octant* octant = task->startOctant;
+    ThreadOctantResult& result = m_octantResults[task->resultIdx];
+
+    collectOctants(octant, result);
+    if (result.drawableAcc) {
+        if (result.collectBatchesTasks.size() <= result.batchTaskIdx)
+            result.collectBatchesTasks.push_back(new CollectBatchesTask(this, &Octree::collectBatchesWork));
+
+        CollectBatchesTask* batchTask = result.collectBatchesTasks[result.batchTaskIdx];
+        batchTask->octants.clear();
+        batchTask->octants.insert(batchTask->octants.end(), result.octants.begin() + result.taskOctantIdx, result.octants.end());
+        m_numPendingBatchTasks.fetch_add(1);
+        workQueue->queueTask(batchTask);
+    }
+
+    m_numPendingBatchTasks.fetch_add(-1);
+}
+
+void Octree::addOcclusionQuery(Octant* octant, ThreadOctantResult& result, unsigned char planeMask) {
+    if (octant == &m_root) {
+        return;
+    }
+
+    const BoundingBox& box = octant->getCullingBox();
+    BoundingBox expandedBox(
+        box.min - Vector3f(2.5f, 2.5f, 2.5f),
+        box.max + Vector3f(2.5f, 2.5f, 2.5f)
+    );
+
+    if (expandedBox.isInside(camera.getPosition()) != BoundingBox::OUTSIDE) {
+        octant->OnOcclusionQueryResult(true);
+        return;
+    }
+
+    if (octant->checkNewOcclusionQuery(m_dt)) {
+        result.occlusionQueries.push_back(octant);
     }
 }
 
 void Octree::collectOctants(Octant* octant, ThreadOctantResult& result, unsigned char planeMask) {
-    if (m_useCulling && planeMask != 0x00) {
-        planeMask = frustum.isInsideMasked(octant->getCullingBox(), planeMask);
-        if (planeMask == 0xff)
-            return;
+    const BoundingBox& octantBox = octant->getCullingBox();
 
-        if (planeMask != 0x00 && frustum.isInsideSAT(octant->getCullingBox(), frustum.m_frustumSATData) == BoundingBox::OUTSIDE) {
+    if (planeMask) {
+        planeMask = m_useCulling ? frustum.isInsideMasked(octantBox, planeMask) : 0x00;
+
+        if (planeMask == 0xff) {
+            if (m_useOcclusionCulling && octant->getVisibility() != VIS_OUTSIDE_FRUSTUM)
+                octant->setVisibility(VIS_OUTSIDE_FRUSTUM, true);
             return;
+        }
+    }
+
+    if (m_useOcclusionCulling) {
+        if (octant->hasOccluders()) {
+            octant->setVisibility(VIS_VISIBLE, false);
+        }else {
+            if (octant->getVisibility() == VIS_OUTSIDE_FRUSTUM)
+                octant->setVisibility(VIS_VISIBLE_UNKNOWN, false);
+
+            switch (octant->getVisibility()) {
+
+            case VIS_OCCLUDED:
+                addOcclusionQuery(octant, result, planeMask);
+                return;
+            case VIS_OCCLUDED_UNKNOWN:
+                addOcclusionQuery(octant, result, planeMask);
+                if (octant != &m_root && octant->hasChildren()) {
+                    for (size_t i = 0; i < NUM_OCTANTS; ++i) {
+                        if (octant->getChild(i))
+                            collectOctants(octant->getChild(i), result, planeMask);
+                    }
+                }
+                return;
+            case VIS_VISIBLE_UNKNOWN:
+                addOcclusionQuery(octant, result, planeMask);
+                break;
+            case VIS_VISIBLE:
+                Octant* parent = octant->getParent();
+                if (octant->getOctreeNodes().size() > 0 || (parent && parent->getVisibility() != VIS_VISIBLE))
+                    addOcclusionQuery(octant, result, planeMask);
+                break;
+            }
         }
     }
 
     if (!octant->getOctreeNodes().empty()) {
         result.octants.emplace_back(octant, planeMask);
+        result.drawableAcc += octant->getOctreeNodes().size();
     }
 
-    if (octant->hasChildren()) {
+    if (octant != &m_root && octant->hasChildren()) {
         for (size_t i = 0; i < NUM_OCTANTS; ++i) {
             if (Octant* child = octant->getChild(i)) {
                 collectOctants(child, result, planeMask);
@@ -340,28 +526,18 @@ void Octree::OnRenderAABB(const Vector4f& color) {
 }
 
 void Octree::finishUpdate() {
-    if (m_updateQueue.empty())
-        return;
+    while (m_numPendingReinsertionTasks.load() > 0)
+        workQueue->tryComplete();
 
-    while (m_numPendingReinsertionTasks.load() > 0) {
-        if (!workQueue->tryComplete()) {
-            std::this_thread::yield();
-        }
-    }
+    setThreadedUpdate(false);
 
-    size_t numThreads = workQueue ? workQueue->getNumThreads() : 1;
-    for (size_t i = 0; i < numThreads; ++i) {
-        if (!m_reinsertQueues[i].empty()) {
-            reinsertDrawables(m_reinsertQueues[i]);
-            m_reinsertQueues[i].clear();
-        }
-    }
+    for (size_t i = 0; i < workQueue->getNumThreads(); ++i)
+        reinsertDrawables(m_reinsertQueues[i]);
 
-    m_updateQueue.clear();
+    m_updateQueue.clear();  
 }
 
 void Octree::resize(const BoundingBox& boundingBox, int numLevels) {
-    // Vorhandene Nodes sichern, falls der Baum neu aufgebaut wird
     std::vector<OctreeNode*> existingNodes;
     collectDrawables(existingNodes, &m_root);
 
@@ -369,7 +545,7 @@ void Octree::resize(const BoundingBox& boundingBox, int numLevels) {
     m_root.m_octreeNodes.clear();
 
     m_worldBoundingBox = boundingBox;
-    m_root.Initialize(nullptr, boundingBox, static_cast<unsigned char>(numLevels), 0);
+    m_root.Initialize(nullptr, boundingBox, (unsigned char)std::clamp(numLevels, 1, MAX_OCTREE_LEVELS), 0);
 
     for (OctreeNode* node : existingNodes) {
         node->m_octant = nullptr;
@@ -413,9 +589,21 @@ void Octree::updateFrameNumber() {
 }
 
 void Octree::queueUpdate(OctreeNode* drawable) {
-    if (drawable && !drawable->m_reinsertQueued) {
-        drawable->m_reinsertQueued = true;
+
+    if (drawable->m_octant) {
+        drawable->m_octant->markCullingBoxDirty();
+    }
+
+    if (!m_threadedUpdate) {
         m_updateQueue.push_back(drawable);
+        drawable->m_reinsertQueued = true;
+    }else {
+        const BoundingBox& box = drawable->getWorldBoundingBox();
+        Octant* oldOctant = drawable->getOctant();
+        if (!oldOctant || oldOctant->m_fittingBox.isInside(box) != BoundingBox::INSIDE) {
+            m_reinsertQueues[WorkQueue::GetThreadIndex()].push_back(drawable);
+            drawable->m_reinsertQueued = true;
+        }
     }
 }
 
@@ -423,82 +611,103 @@ void Octree::removeDrawable(OctreeNode* drawable) {
     if (!drawable)
         return;
 
-    removeDrawableFromQueue(drawable, m_updateQueue);
-    if (drawable->m_octant) {
-        removeDrawable(drawable, drawable->m_octant);
-        drawable->m_octant = nullptr;
+    removeDrawable(drawable, drawable->getOctant());
+    if (drawable->m_reinsertQueued) {
+        removeDrawableFromQueue(drawable, m_updateQueue);
+
+        // Remove also from threaded queues if was left over before next update
+        for (size_t i = 0; i < workQueue->getNumThreads(); ++i)
+            removeDrawableFromQueue(drawable, m_reinsertQueues[i]);
+
+        drawable->m_reinsertQueued = false;
     }
+
+    drawable->m_octant = nullptr;
 }
 
 void Octree::removeDrawableFromQueue(OctreeNode* drawable, std::vector<OctreeNode*>& drawables) {
-    auto it = std::find(drawables.begin(), drawables.end(), drawable);
-    if (it != drawables.end()) {
-        *it = drawables.back();
-        drawables.pop_back();
+    for (auto it = drawables.begin(); it != drawables.end(); ++it) {
+        if ((*it) == drawable) {
+            *it = nullptr;
+            break;
+        }
     }
 }
 
 void Octree::reinsertDrawables(std::vector<OctreeNode*>& drawables) {
-    for (OctreeNode* drawable : drawables) {
-        if (!drawable) continue;
+   
+
+    for (auto it = drawables.begin(); it != drawables.end(); ++it) {
+        OctreeNode* drawable = *it;
 
         const BoundingBox& box = drawable->getWorldBoundingBox();
-        Vector3f boxSize = box.getSize();
-        Octant* oldOctant = drawable->m_octant;
+        Octant* oldOctant = drawable->getOctant();
         Octant* newOctant = &m_root;
+        Vector3f boxSize = box.getSize();
 
-        // Passenden tiefsten Octant im Baum suchen
-        while (true) {
-            bool inserted = false;
-            if (newOctant->m_level > 1) {
-                unsigned char index = newOctant->getChildIndex(box.getCenter());
-                Octant* child = newOctant->getChild(index);
-                if (!child) {
-                    child = createChildOctant(newOctant, index);
+        for (;;) {
+            // If drawable does not fit fully inside root octant, must remain in it
+            bool insertHere = (newOctant == &m_root) ?
+                (newOctant->m_fittingBox.isInside(box) != BoundingBox::INSIDE || newOctant->fitBoundingBox(box, boxSize)) :
+                newOctant->fitBoundingBox(box, boxSize);
+
+            //std::cout << "isInside: " << (int)newOctant->m_fittingBox.isInside(box)
+            //    << " | fit: " << newOctant->fitBoundingBox(box, boxSize)
+            //    << " | level: " << (int)newOctant->m_level << std::endl;
+
+            if (insertHere) {
+                if (newOctant != oldOctant) {
+
+                    // Add first, then remove, because drawable count going to zero deletes the octree branch in question
+                    addDrawable(drawable, newOctant);
+                    if (oldOctant) {
+                        removeDrawable(drawable, oldOctant);
+                    }
                 }
-                if (child && child->fitBoundingBox(box, boxSize)) {
-                    newOctant = child;
-                    inserted = true;
-                }
-            }
-            if (!inserted) {
                 break;
             }
-        }
-
-        if (newOctant != oldOctant) {
-            if (oldOctant) {
-                removeDrawable(drawable, oldOctant);
+            else {
+                Vector3f center = box.getCenter();
+                newOctant = createChildOctant(newOctant, newOctant->getChildIndex(center));
             }
-            addDrawable(drawable, newOctant);
         }
-        else if (oldOctant) {
-            oldOctant->markCullingBoxDirty();
-        }
+        drawable->m_reinsertQueued = false;
     }
+
+    drawables.clear();
 }
 
 void Octree::addDrawable(OctreeNode* drawable, Octant* octant) {
+    if (drawable->isOccluder()) {
+        ++octant->m_numOccluders;
+    }
+
     octant->m_octreeNodes.push_back(drawable);
+    octant->markCullingBoxDirty(true);
     drawable->m_octant = octant;
-    octant->markCullingBoxDirty();
 }
 
 void Octree::removeDrawable(OctreeNode* drawable, Octant* octant) {
-    auto& nodes = octant->m_octreeNodes;
-    auto it = std::find(nodes.begin(), nodes.end(), drawable);
-    if (it != nodes.end()) {
-        *it = nodes.back();
-        nodes.pop_back();
+    if (!octant)
+        return;
+
+    if (drawable->isOccluder() && octant->m_numOccluders > 0) {
+        --octant->m_numOccluders;
     }
 
     octant->markCullingBoxDirty();
 
-    // Leere Blatt-Octanten wieder aufräumen
-    while (octant && octant->m_parent && octant->m_octreeNodes.empty() && octant->m_numChildren == 0) {
-        Octant* parent = octant->m_parent;
-        deleteChildOctant(parent, octant->m_childIndex);
-        octant = parent;
+    for (auto it = octant->m_octreeNodes.begin(); it != octant->m_octreeNodes.end(); ++it){
+        if ((*it) == drawable){
+            octant->m_octreeNodes.erase(it);
+
+            while (!octant->m_octreeNodes.size() && !octant->m_numChildren && octant->m_parent){
+                Octant* parentOctant = octant->m_parent;
+                deleteChildOctant(parentOctant, octant->m_childIndex);
+                octant = parentOctant;
+            }
+            return;
+        }
     }
 }
 
@@ -506,69 +715,100 @@ Octant* Octree::createChildOctant(Octant* octant, unsigned char index) {
     if (octant->m_children[index])
         return octant->m_children[index];
 
-    Vector3f newMin = octant->m_center - octant->m_halfSize;
-    Vector3f newMax = octant->m_center;
+    Vector3f newMin = octant->m_fittingBox.min + octant->m_halfSize;
+    Vector3f newMax = octant->m_fittingBox.max - octant->m_halfSize;
+    const Vector3f& oldCenter = octant->m_center;
 
-    if (index & 1) { newMin[0] += octant->m_halfSize[0]; newMax[0] += octant->m_halfSize[0]; }
-    if (index & 2) { newMin[1] += octant->m_halfSize[1]; newMax[1] += octant->m_halfSize[1]; }
-    if (index & 4) { newMin[2] += octant->m_halfSize[2]; newMax[2] += octant->m_halfSize[2]; }
+    if (index & 1)
+        newMin[0] = oldCenter[0];
+    else
+        newMax[0] = oldCenter[0];
+
+    if (index & 2)
+        newMin[1] = oldCenter[1];
+    else
+        newMax[1] = oldCenter[1];
+
+    if (index & 4)
+        newMin[2] = oldCenter[2];
+    else
+        newMax[2] = oldCenter[2];
 
     Octant* child = new Octant();
     child->Initialize(octant, BoundingBox(newMin, newMax), octant->m_level - 1, index);
-
     octant->m_children[index] = child;
     ++octant->m_numChildren;
-
-    if (octant == &m_root) {
-        m_rootLevelOctants.push_back(child);
-    }
 
     return child;
 }
 
 void Octree::deleteChildOctant(Octant* octant, unsigned char index) {
-    Octant* child = octant->m_children[index];
-    if (!child)
-        return;
-
-    deleteChildOctants(child, false);
-
-    if (octant == &m_root) {
-        auto it = std::find(m_rootLevelOctants.begin(), m_rootLevelOctants.end(), child);
-        if (it != m_rootLevelOctants.end()) {
-            *it = m_rootLevelOctants.back();
-            m_rootLevelOctants.pop_back();
-        }
-    }
-
-    delete child;
+    delete octant->m_children[index];
     octant->m_children[index] = nullptr;
     --octant->m_numChildren;
 }
 
 void Octree::deleteChildOctants(Octant* octant, bool deletingOctree) {
-    for (size_t i = 0; i < NUM_OCTANTS; ++i) {
-        if (octant->m_children[i]) {
-            deleteChildOctants(octant->m_children[i], deletingOctree);
-            delete octant->m_children[i];
-            octant->m_children[i] = nullptr;
-        }
+    for (auto it = octant->m_octreeNodes.begin(); it != octant->m_octreeNodes.end(); ++it) {
+        OctreeNode* drawable = *it;
+        drawable->m_octant = nullptr;
+        drawable->m_reinsertQueued = false;
+        if (deletingOctree)
+            drawable->m_octree = nullptr;
     }
-    octant->m_numChildren = 0;
-    if (octant == &m_root) {
-        m_rootLevelOctants.clear();
+    octant->m_octreeNodes.clear();
+
+    if (octant->m_numChildren) {
+        for (size_t i = 0; i < NUM_OCTANTS; ++i) {
+            if (octant->m_children[i]) {
+                deleteChildOctants(octant->m_children[i], deletingOctree);
+                delete octant->m_children[i];
+                octant->m_children[i] = nullptr;
+            }
+        }
+        octant->m_numChildren = 0;
     }
 }
 
 void Octree::collectDrawables(std::vector<OctreeNode*>& result, Octant* octant) const {
-    for (OctreeNode* node : octant->m_octreeNodes) {
-        result.push_back(node);
-    }
-    if (octant->m_numChildren > 0) {
+    result.insert(result.end(), octant->m_octreeNodes.begin(), octant->m_octreeNodes.end());
+
+    if (octant->m_numChildren) {
         for (size_t i = 0; i < NUM_OCTANTS; ++i) {
-            if (octant->m_children[i]) {
+            if (octant->m_children[i])
                 collectDrawables(result, octant->m_children[i]);
+        }
+    }
+}
+
+void Octree::resetOcclusionStates(bool startOccluded) {
+    OctantVisibility targetState = startOccluded ? VIS_OCCLUDED_UNKNOWN : VIS_VISIBLE;
+
+    std::vector<Octant*> stack = { &m_root };
+    while (!stack.empty()) {
+        Octant* curr = stack.back();
+        stack.pop_back();
+
+        if (!curr->hasOccluders() && curr->getVisibility() != VIS_OUTSIDE_FRUSTUM) {
+            curr->setVisibility(targetState, false);
+        }
+
+        for (size_t i = 0; i < NUM_OCTANTS; ++i) {
+            if (Octant* child = curr->getChild(i)) {
+                stack.push_back(child);
             }
         }
     }
+}
+
+void Octree::ThreadOctantResult::Clear() {
+    drawableAcc = 0;
+    taskOctantIdx = 0;
+    batchTaskIdx = 0;
+    octants.clear();
+    occlusionQueries.clear();
+}
+
+void Octree::ThreadBatchResult::Clear() {
+    opaqueBatches.clear();
 }

@@ -15,10 +15,9 @@
 #include <WebGPU/WgpData.h>
 #include <WebGPU/WgpBuffer.h>
 #include <WebGPU/WgpModel.h>
-#include <WebGPU/WgpTexture.h>
+#include <WebGPU/WgpOcclusionCulling.h>
 
 class ShapeCulling : public State, public MouseEventListener, public KeyboardEventListener {
-
 
 public:
 
@@ -30,6 +29,9 @@ public:
 	void render() override;
 	
 	void OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor);
+	void OnPostDraw();
+	void OnFrameEnd();
+
 	void OnMouseMotion(const Event::MouseMoveEvent& event) override;
 	void OnMouseWheel(const Event::MouseWheelEvent& event) override;
 	void OnMouseButtonDown(const Event::MouseButtonEvent& event) override;
@@ -47,12 +49,13 @@ private:
 	bool m_drawUi = true;
 	bool m_overview = false;
 	bool m_debugTree = false;
+	bool m_useOcclusion = true;
 
 	Camera m_camera;
 	Uniforms m_uniforms;
 	
 	TrackBall m_trackball;
-	Shape m_sphere, m_cube, m_jem, m_cylinder, m_cone, m_torus, m_dice;
+	Shape m_sphere, m_cube, m_jem, m_cylinder, m_cone, m_torus, m_dice, m_quad;
 
 	SceneNode* m_scene;
 	Octree* m_octree;
@@ -63,4 +66,6 @@ private:
 	WgpBuffer m_uniformBuffer, m_storageBuffer;
 	std::vector<WgpModel> m_wgpModels;
 	WGPUBindGroup m_bindGroup;
+
+	WgpOcclusionCulling m_occlusionCulling;
 };

@@ -459,6 +459,9 @@
     <ClCompile Include="engine\octree\Batch.cpp">
       <Filter>engine\octree</Filter>
     </ClCompile>
+    <ClCompile Include="WebGPU\WgpOcclusionCulling.cpp">
+      <Filter>WebGPU</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\input\ApplicationEventListener.h">
@@ -898,6 +901,9 @@
     </ClInclude>
     <ClInclude Include="engine\octree\Batch.h">
       <Filter>engine\octree</Filter>
+    </ClInclude>
+    <ClInclude Include="WebGPU\WgpOcclusionCulling.h">
+      <Filter>WebGPU</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

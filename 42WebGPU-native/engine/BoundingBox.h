@@ -3,7 +3,6 @@
 #include <utility>
 #include "Vector.h"
 
-class Shape;
 struct BoundingBox {
 	enum Intersection {
 		OUTSIDE = 0,
@@ -13,7 +12,6 @@ struct BoundingBox {
 
 	BoundingBox();
 	BoundingBox(const Vector3f& min, const Vector3f& max);
-	BoundingBox(const Shape& shape);
 
 	BoundingBox(BoundingBox const& rhs);
 	BoundingBox(BoundingBox&& source) noexcept;
@@ -26,6 +24,9 @@ struct BoundingBox {
 	Vector3f getHalfSize() const;
 	BoundingBox transformed(const Matrix4f& transform) const;
 	std::pair<float, float> projected(const Vector3f& axis) const;
+	Intersection BoundingBox::isInside(const BoundingBox& box) const;
+	Intersection isInside(const Vector3f& point) const;
+	void define(const Vector3f& point);
 
 	void merge(const BoundingBox& box);
 	void merge(const Vector3f& min, const Vector3f& max);

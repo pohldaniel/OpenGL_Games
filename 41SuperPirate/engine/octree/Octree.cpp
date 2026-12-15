@@ -171,7 +171,7 @@ bool Octant::fitBoundingBox(const BoundingBox& box, const Vector3f& boxSize) con
 		Vector3f quarterSize = 0.5f * m_halfSize;
 		if (box.min[0] <= m_fittingBox.min[0] + quarterSize[0] || box.max[0] >= m_fittingBox.max[0] - quarterSize[0] ||
 			box.min[1] <= m_fittingBox.min[1] + quarterSize[1] || box.max[1] >= m_fittingBox.max[1] - quarterSize[1] ||
-			box.max[2] <= m_fittingBox.min[2] + quarterSize[2] || box.max[2] >= m_fittingBox.max[2] - quarterSize[2])
+			box.min[2] <= m_fittingBox.min[2] + quarterSize[2] || box.max[2] >= m_fittingBox.max[2] - quarterSize[2])
 			return true;
 	}
 	// Bounding box too small, should create a child octant

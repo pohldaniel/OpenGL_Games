@@ -9,7 +9,7 @@ OctreeNode::OctreeNode(const Vector3f min, const Vector3f max) : SceneNode(), m_
 }
 
 OctreeNode::~OctreeNode() {
-
+	removeFromOctree();
 }
 
 void OctreeNode::OnRenderAABB() const {
@@ -70,4 +70,29 @@ void OctreeNode::setSortKey(int sortKey) {
 
 const int OctreeNode::getSortKey() const {
 	return m_sortKey;
+}
+
+void OctreeNode::setOccluder(bool occluder) {
+	m_occluder = occluder;
+}
+
+bool OctreeNode::isOccluder() const {
+	return m_occluder;
+}
+
+void OctreeNode::setLastFrameNumber(unsigned short lastFrameNumber) { 
+	m_lastFrameNumber = lastFrameNumber; 
+}
+
+bool OctreeNode::wasInView() const {
+	return m_frameNumber ? wasInView(*m_frameNumber) : true;
+}
+
+bool OctreeNode::wasInView(unsigned short frameNumber) const {
+	if (frameNumber == 1 && m_lastFrameNumber == 0) return true;
+
+	unsigned short previousFrameNumber = frameNumber - 1;
+	if (!previousFrameNumber)
+		--previousFrameNumber;
+	return m_lastFrameNumber == previousFrameNumber;
 }

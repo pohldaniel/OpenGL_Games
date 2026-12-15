@@ -10,11 +10,6 @@ BoundingBox::BoundingBox(const Vector3f& min, const Vector3f& max) : min(min), m
 
 }
 
-BoundingBox::BoundingBox(const Shape& shape) {
-	min = &shape.getMin()[0];
-	max = &shape.getMax()[0];
-}
-
 BoundingBox::BoundingBox(BoundingBox const& rhs) : min(rhs.min), max(rhs.max) {
 
 }
@@ -108,4 +103,27 @@ void BoundingBox::merge(const Vector3f& _min, const Vector3f& _max) {
 		max[1] = _max[1];
 	if (_max[2] > max[2])
 		max[2] = _max[2];
+}
+
+BoundingBox::Intersection BoundingBox::isInside(const BoundingBox& box) const {
+	if (box.max[0] < min[0] || box.min[0] > max[0] || box.max[1] < min[1] || box.min[1] > max[1] ||
+		box.max[2] < min[2] || box.min[2] > max[2])
+		return OUTSIDE;
+	else if (box.min[0] < min[0] || box.max[0] > max[0] || box.min[1] < min[1] || box.max[1] > max[1] ||
+		box.min[2] < min[2] || box.max[2] > max[2])
+		return INTERSECTS;
+	else
+		return INSIDE;
+}
+
+BoundingBox::Intersection BoundingBox::isInside(const Vector3f& point) const {
+	if (point[0] < min[0] || point[0] > max[0] || point[1] < min[1] || point[1] > max[1] ||
+		point[2] < min[2] || point[2] > max[2])
+		return OUTSIDE;
+	else
+		return INSIDE;
+}
+
+void BoundingBox::define(const Vector3f& point) {
+	min = max = point;
 }

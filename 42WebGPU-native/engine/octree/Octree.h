@@ -14,10 +14,18 @@
 static const size_t NUM_OCTANTS = 8;
 static const size_t NUM_OCTANT_TASKS = 9;
 static const unsigned LAYERMASK_ALL = 0xffffffff;
+static const float OCCLUSION_QUERY_INTERVAL = 0.133333f; // ~7.5 Checks/Sekunde pro Octant
+
+enum OctantVisibility {
+    VIS_OUTSIDE_FRUSTUM = 0,
+    VIS_OCCLUDED,
+    VIS_OCCLUDED_UNKNOWN,
+    VIS_VISIBLE_UNKNOWN,
+    VIS_VISIBLE
+};
 
 struct ReinsertDrawablesTask;
 class Camera;
-
 class Octant {
     friend class Octree;
 
@@ -35,7 +43,14 @@ public:
     Octant* getParent() const;
     unsigned char getChildIndex(const Vector3f& position) const;
 
+    void OnOcclusionQueryResult(bool visible);
+    bool OcclusionQueryPending() const { return m_occlusionQueryPending; }
+    OctantVisibility getVisibility() const { return m_visibility; }
+    void setOcclusionQueryPending(bool pending) { m_occlusionQueryPending = pending; }
+    bool hasOccluders() const { return m_numOccluders > 0; }
+
 private:
+
     bool fitBoundingBox(const BoundingBox& box, const Vector3f& boxSize) const;
     void markCullingBoxDirty(bool force = false) const;
     void updateCullingBox() const;
@@ -52,6 +67,15 @@ private:
     unsigned char m_childIndex;
     mutable bool m_cullingBoxDirty;
     bool m_drawDebug;
+
+    void pushVisibilityToChildren(Octant* octant, OctantVisibility newVisibility);
+    void setVisibility(OctantVisibility newVisibility, bool pushToChildren = false);
+    bool checkNewOcclusionQuery(float dt);
+
+    OctantVisibility m_visibility;
+    float m_occlusionQueryTimer;
+    bool m_occlusionQueryPending;
+    unsigned int m_numOccluders;
 };
 
 class Octree {
@@ -64,20 +88,26 @@ class Octree {
         size_t resultIdx = 0;
     };
 
+    struct CollectBatchesTask : public MemberFunctionTask<Octree> {
+        CollectBatchesTask(Octree* object, MemberWorkFunctionPtr function) : MemberFunctionTask<Octree>(object, function) {}
+        std::vector<std::pair<Octant*, unsigned char > > octants;
+        std::vector<Batch> batches;
+    };
+
 public:
     struct ThreadOctantResult {
-        void Clear() {
-            drawableAcc = 0;
-            taskOctantIdx = 0;
-            batchTaskIdx = 0;
-            octants.clear();
-            opaqueBatches.clear();
-        }
+        void Clear();
         size_t drawableAcc = 0;
         size_t taskOctantIdx = 0;
         size_t batchTaskIdx = 0;
         std::vector<std::pair<Octant*, unsigned char>> octants;
-        BatchQueue opaqueBatches;
+        std::vector<Octant*> occlusionQueries;
+        std::vector<CollectBatchesTask*> collectBatchesTasks;
+    };
+
+    struct ThreadBatchResult {
+        void Clear();
+        std::vector<Batch> opaqueBatches;
     };
 
     Octree(const Camera& camera, const Frustum& frustum, const float& dt);
@@ -107,6 +137,12 @@ public:
     const std::vector<Octant*>& getRootLevelOctants() const;
     const ThreadOctantResult* getOctantResults() const;
     const BatchQueue& getOpaqueBatches() const;
+    void resetOcclusionStates(bool startOccluded);
+
+    void setUseOcclusionCulling(bool useOcclusionCulling) { m_useOcclusionCulling = useOcclusionCulling; }
+    bool getUseOcclusionCulling() const { return m_useOcclusionCulling; }
+    void addOcclusionQuery(Octant* octant, ThreadOctantResult& result, unsigned char planeMask);
+    const std::vector<Octant*>& getPendingOcclusionQueries() const { return m_occlusionQueries; }
 
 private:
 
@@ -119,9 +155,10 @@ private:
     void deleteChildOctants(Octant* octant, bool deletingOctree);
     void collectDrawables(std::vector<OctreeNode*>& result, Octant* octant) const;
     void checkReinsertWork(Task* task, unsigned threadIndex);
-
+  
     template <class T>
     void collectDrawables(std::vector<OctreeNode*>& result, Octant* octant, const T& volume, unsigned short drawableFlags, unsigned layerMask) const;
+    void collectBatchesWork(Task* task_, unsigned threadIndex);
 
     volatile bool m_threadedUpdate;
     std::vector<OctreeNode*> m_updateQueue;
@@ -129,6 +166,7 @@ private:
     Octant m_root;
     std::vector<Octant*> m_rootLevelOctants;
     ThreadOctantResult* m_octantResults;
+    ThreadBatchResult* m_batchResults;
     std::vector<ReinsertDrawablesTask*> m_reinsertTasks;
     std::vector<OctreeNode*>* m_reinsertQueues;
     std::atomic<int> m_numPendingReinsertionTasks;
@@ -143,6 +181,11 @@ private:
     const Camera& camera;
     const float& m_dt;
     WorkQueue* workQueue;
+
+    bool m_useOcclusionCulling = false;
+    std::vector<Octant*> m_occlusionQueries;
+
+    std::atomic<int> m_numPendingBatchTasks{ 0 };
 };
 
 struct ReinsertDrawablesTask : public MemberFunctionTask<Octree> {
