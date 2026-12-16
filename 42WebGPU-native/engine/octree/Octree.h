@@ -15,7 +15,6 @@ static const size_t NUM_OCTANTS = 8;
 static const size_t NUM_OCTANT_TASKS = 9;
 static const unsigned LAYERMASK_ALL = 0xffffffff;
 static const float OCCLUSION_QUERY_INTERVAL = 0.133333f;
-//static const float OCCLUSION_QUERY_INTERVAL = 0.25f;
 
 enum OctantVisibility {
     VIS_OUTSIDE_FRUSTUM = 0,
@@ -49,6 +48,7 @@ public:
     OctantVisibility getVisibility() const { return m_visibility; }
     void setOcclusionQueryPending(bool pending) { m_occlusionQueryPending = pending; }
     bool hasOccluders() const { return m_numOccluders > 0; }
+    unsigned char getLevel() const { return m_level; }
 
 private:
 

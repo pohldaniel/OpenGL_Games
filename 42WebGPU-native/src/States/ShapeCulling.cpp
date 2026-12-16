@@ -51,7 +51,6 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 	wgpContext.setClearColor({ 0.0f, 0.25f, 0.5f, 1.0f });
 	wgpContext.OnDraw = std::bind(&ShapeCulling::OnDraw, this, std::placeholders::_1, std::placeholders::_2);
 	wgpContext.OnPostDraw = std::bind(&ShapeCulling::OnPostDraw, this);
-	wgpContext.OnFrameEnd = std::bind(&ShapeCulling::OnFrameEnd, this);
 
 	m_sphere.buildSphere({ 0.0f, 0.0f, 0.0f }, 1.0f, 0.0f, 24u, 12u);
 	m_cube.buildCube({ -1.0f, -1.0f, -1.0f }, { 2.0f, 2.0f, 2.0f }, 1u, 1u);
@@ -66,7 +65,7 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 
 	std::array<const Shape*, 8> shapes = { &m_quad, &m_sphere, &m_cube, &m_torus, &m_jem, &m_cylinder, &m_cone, &m_dice };
 
-	WorkQueue::Init(1);
+	WorkQueue::Init(8);
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
 	m_scene = new SceneNode();
 	ShapeNode* child;
@@ -310,7 +309,6 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 		}
 	}
 	{
-		std::cout << " GEZEICHNET: " << batches.size() << std::endl;
 		WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
 		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_CULLING"));
 		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
@@ -365,14 +363,10 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 
 void ShapeCulling::OnPostDraw() {
 	m_occlusionCulling.onPostSubmit();
-	
-}
-
-void ShapeCulling::OnFrameEnd() {
 	if (m_useOcclusion) {
 		m_occlusionCulling.processResults([](void* userData, bool visible) {
 			static_cast<Octant*>(userData)->OnOcclusionQueryResult(visible);
-			});
+		});
 	}
 }
 

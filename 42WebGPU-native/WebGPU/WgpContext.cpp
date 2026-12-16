@@ -1083,9 +1083,6 @@ void wgpDraw() {
 
 	wgpuDeviceTick(wgpContext.device);
 	wgpuInstanceProcessEvents(wgpContext.instance);
-
-	if (wgpContext.OnFrameEnd)
-		wgpContext.OnFrameEnd();
 }
 
 void wgpSubmitQueue() {
