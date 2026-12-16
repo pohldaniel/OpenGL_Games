@@ -767,26 +767,6 @@ void Octree::collectDrawables(std::vector<OctreeNode*>& result, Octant* octant) 
     }
 }
 
-void Octree::resetOcclusionStates(bool startOccluded) {
-    OctantVisibility targetState = startOccluded ? VIS_OCCLUDED_UNKNOWN : VIS_VISIBLE;
-
-    std::vector<Octant*> stack = { &m_root };
-    while (!stack.empty()) {
-        Octant* curr = stack.back();
-        stack.pop_back();
-
-        if (!curr->hasOccluders() && curr->getVisibility() != VIS_OUTSIDE_FRUSTUM) {
-            curr->setVisibility(targetState, false);
-        }
-
-        for (size_t i = 0; i < NUM_OCTANTS; ++i) {
-            if (Octant* child = curr->getChild(i)) {
-                stack.push_back(child);
-            }
-        }
-    }
-}
-
 void Octree::ThreadOctantResult::Clear() {
     drawableAcc = 0;
     taskOctantIdx = 0;

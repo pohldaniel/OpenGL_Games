@@ -105,7 +105,7 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 		    .addStorageBuffer(1u, WGPUShaderStage_Vertex, sizeof(Matrix4f), true)
 			.build() 
 		},
-		1u, WGPUPrimitiveTopology_TriangleList, WGPUTextureFormat_Undefined, WGPUTextureFormat_Depth24Plus, WGPUCompareFunction_Less,
+		1u, WGPUPrimitiveTopology_TriangleList, WGPUTextureFormat_Undefined, WGPUTextureFormat_Undefined, WGPUCompareFunction_Less,
 		{ DEPTH_STENCIL_STATE | BLEND_STATE | FRAGMENT_STATE, ColorMode::WRITE_RGBA, DepthMode::WRITE, StencilMode::DEFAULT, BlendMode::ALPHA_BLENDING, WGPUTextureFormat_Undefined, WGPUCullMode_Undefined }
 	);
 
@@ -309,6 +309,7 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 		}
 	}
 	{
+		std::cout << " GEZEICHNET: " << batches.size() << std::endl;
 		WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
 		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_CULLING"));
 		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
@@ -457,11 +458,7 @@ void ShapeCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
 	}
 
 	ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-	if (ImGui::Checkbox("Overview", &m_overview)) {
-		//if(m_overview)
-		//	m_octree->setUseOcclusionCulling(false);
-		//m_octree->resetOcclusionStates(!m_overview);		
-	}
+	ImGui::Checkbox("Overview", &m_overview);
 	ImGui::Checkbox("Debug Tree", &m_debugTree);
 	ImGui::Checkbox("Occlusion Culling", &m_useOcclusion);
 	ImGui::End();	

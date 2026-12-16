@@ -133,7 +133,6 @@ public:
     const std::vector<Octant*>& getRootLevelOctants() const;
     const ThreadOctantResult* getOctantResults() const;
     const BatchQueue& getOpaqueBatches() const;
-    void resetOcclusionStates(bool startOccluded);
 
     void setUseOcclusionCulling(bool useOcclusionCulling) { m_useOcclusionCulling = useOcclusionCulling; }
     bool getUseOcclusionCulling() const { return m_useOcclusionCulling; }
