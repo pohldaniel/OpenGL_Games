@@ -5,7 +5,7 @@
 
 class WgpOcclusionCulling {
 public:
-    static constexpr uint32_t MAX_QUERIES = 4096;
+    static constexpr uint32_t MAX_QUERIES = 1024;
     static constexpr uint32_t NUM_STAGING_FRAMES = 3;
     static constexpr float OCCLUSION_MARGIN = 0.2f;
 

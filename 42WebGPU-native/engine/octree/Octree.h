@@ -14,7 +14,8 @@
 static const size_t NUM_OCTANTS = 8;
 static const size_t NUM_OCTANT_TASKS = 9;
 static const unsigned LAYERMASK_ALL = 0xffffffff;
-static const float OCCLUSION_QUERY_INTERVAL = 0.133333f; // ~7.5 Checks/Sekunde pro Octant
+static const float OCCLUSION_QUERY_INTERVAL = 0.133333f;
+//static const float OCCLUSION_QUERY_INTERVAL = 0.25f;
 
 enum OctantVisibility {
     VIS_OUTSIDE_FRUSTUM = 0,
@@ -186,6 +187,7 @@ private:
     std::vector<Octant*> m_occlusionQueries;
 
     std::atomic<int> m_numPendingBatchTasks{ 0 };
+
 };
 
 struct ReinsertDrawablesTask : public MemberFunctionTask<Octree> {

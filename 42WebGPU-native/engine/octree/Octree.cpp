@@ -122,7 +122,6 @@ void Octant::updateCullingBox() const {
 
 void Octant::OnOcclusionQueryResult(bool visible) {
     m_occlusionQueryPending = false;
-
     if (m_visibility != VIS_OUTSIDE_FRUSTUM) {
         setVisibility(visible ? VIS_VISIBLE : VIS_OCCLUDED, false);
     }
@@ -142,7 +141,7 @@ void Octant::pushVisibilityToChildren(Octant* octant, OctantVisibility newVisibi
 void Octant::setVisibility(OctantVisibility newVisibility, bool pushToChildren) {
     if (newVisibility == VIS_VISIBLE && m_visibility <= VIS_OCCLUDED_UNKNOWN) {
         newVisibility = VIS_VISIBLE_UNKNOWN;
-        //m_occlusionQueryTimer = 0.0f;
+        m_occlusionQueryTimer = 0.0f;
     }
 
     m_visibility = newVisibility;

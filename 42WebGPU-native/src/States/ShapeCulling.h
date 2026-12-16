@@ -68,4 +68,5 @@ private:
 	WGPUBindGroup m_bindGroup;
 
 	WgpOcclusionCulling m_occlusionCulling;
+	WgpTexture m_wgpOccluderDepth;
 };
