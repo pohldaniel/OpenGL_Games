@@ -3,10 +3,11 @@
 #include "Octree.h"
 #include <iostream>
 
-static const float DEFAULT_OCTREE_SIZE = 100.0f;
+static const float DEFAULT_OCTREE_SIZE = 1000.0f;
 static const int DEFAULT_OCTREE_LEVELS = 8;
 static const int MAX_OCTREE_LEVELS = 255;
 static const size_t MIN_THREADED_UPDATE = 16;
+static const size_t NODES_PER_BATCH_TASK = 128;
 
 Octant::Octant()
     : m_parent(nullptr), m_numChildren(0), m_level(0), m_childIndex(0),
@@ -97,25 +98,33 @@ void Octant::markCullingBoxDirty(bool force) const {
 }
 
 void Octant::updateCullingBox() const {
-    if (m_cullingBoxDirty) {
-        if (!m_numChildren && m_octreeNodes.empty())
-            m_cullingBox.define(m_center);
+    if (m_octreeNodes.empty() && m_numChildren == 0) {
+        m_cullingBox = BoundingBox(m_center - m_halfSize, m_center + m_halfSize);
+        return;
+    }
+
+    bool first = true;
+    for (const OctreeNode* node : m_octreeNodes) {
+        if (first) {
+            m_cullingBox = node->getWorldBoundingBox();
+            first = false;
+        }
         else {
-            BoundingBox tempBox;
+            m_cullingBox.merge(node->getWorldBoundingBox());
+        }
+    }
 
-            for (auto it = m_octreeNodes.begin(); it != m_octreeNodes.end(); ++it)
-                tempBox.merge((*it)->getWorldBoundingBox());
-
-            if (m_numChildren) {
-                for (size_t i = 0; i < NUM_OCTANTS; ++i) {
-                    if (m_children[i])
-                        tempBox.merge(m_children[i]->getCullingBox());
+    if (m_numChildren > 0) {
+        for (size_t i = 0; i < NUM_OCTANTS; ++i) {
+            if (m_children[i]) {
+                if (first) {
+                    m_cullingBox = m_children[i]->getCullingBox();
+                    first = false;
+                }else {
+                    m_cullingBox.merge(m_children[i]->getCullingBox());
                 }
             }
-
-            m_cullingBox = tempBox;
         }
-        m_cullingBoxDirty = false;
     }
 }
 
@@ -181,7 +190,6 @@ Octree::Octree(const Camera& camera, const Frustum& frustum, const float& dt) :
     m_reinsertQueues = new std::vector<OctreeNode*>[workQueue->getNumThreads()];
 
     m_octantResults = new ThreadOctantResult[NUM_OCTANT_TASKS];
-    m_batchResults = new ThreadBatchResult[workQueue->getNumThreads()];
 
     for (size_t i = 0; i < NUM_OCTANTS + 1; ++i) {
         m_collectOctantsTasks[i] = new CollectOctantsTask(this, &Octree::collectOctantsWork);
@@ -200,8 +208,14 @@ Octree::~Octree() {
 
     deleteChildOctants(&m_root, true);
 
+    for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
+        for (CollectBatchesTask* task : m_octantResults[i].collectBatchesTasks) {
+            delete task;
+        }
+        m_octantResults[i].collectBatchesTasks.clear();
+    }
+
     delete[] m_octantResults;
-    delete[] m_batchResults;
     delete[] m_reinsertQueues;
 
     for (size_t i = 0; i < NUM_OCTANTS + 1; ++i) {
@@ -268,9 +282,7 @@ void Octree::updateOctree() {
         m_octantResults[i].Clear();
 
     size_t numThreads = workQueue ? workQueue->getNumThreads() : 1;
-    for (size_t i = 0; i < numThreads; ++i)
-        m_batchResults[i].Clear();
-
+   
     update();
     finishUpdate();
 
@@ -454,17 +466,35 @@ void Octree::collectOctants(Octant* octant, ThreadOctantResult& result, unsigned
                 break;
             case VIS_VISIBLE:
                 Octant* parent = octant->getParent();
-                if (octant->m_level <= 6 || octant->getOctreeNodes().size() > 0 || (parent && parent->getVisibility() != VIS_VISIBLE)) {
+                if (octant->m_level <= 4 || octant->getOctreeNodes().size() > 0 || (parent && parent->getVisibility() != VIS_VISIBLE)) {
                     addOcclusionQuery(octant, result, planeMask);
                 }
                 break;
             }
         }
+    } else {
+        if (octant->getVisibility() != VIS_VISIBLE_UNKNOWN)
+            octant->setVisibility(VIS_VISIBLE_UNKNOWN, false);
     }
 
     if (!octant->getOctreeNodes().empty()) {
         result.octants.emplace_back(octant, planeMask);
         result.drawableAcc += octant->getOctreeNodes().size();
+        if (result.drawableAcc >= NODES_PER_BATCH_TASK) {
+            if (result.collectBatchesTasks.size() <= result.batchTaskIdx)
+                result.collectBatchesTasks.push_back(new CollectBatchesTask(this, &Octree::collectBatchesWork));
+
+            CollectBatchesTask* batchTask = result.collectBatchesTasks[result.batchTaskIdx];
+            batchTask->octants.clear();
+            batchTask->octants.insert(batchTask->octants.end(), result.octants.begin() + result.taskOctantIdx, result.octants.end());
+
+            result.drawableAcc = 0;
+            result.taskOctantIdx = result.octants.size();
+            ++result.batchTaskIdx;
+
+            m_numPendingBatchTasks.fetch_add(1);
+            workQueue->queueTask(batchTask);
+        }
     }
 
     if (octant != &m_root && octant->hasChildren()) {
@@ -600,6 +630,7 @@ void Octree::removeDrawableFromQueue(OctreeNode* drawable, std::vector<OctreeNod
 void Octree::reinsertDrawables(std::vector<OctreeNode*>& drawables) {
     for (auto it = drawables.begin(); it != drawables.end(); ++it) {
         OctreeNode* drawable = *it;
+        if (!drawable) continue;
 
         const BoundingBox& box = drawable->getWorldBoundingBox();
         Octant* oldOctant = drawable->getOctant();
@@ -762,8 +793,4 @@ void Octree::ThreadOctantResult::Clear() {
     batchTaskIdx = 0;
     octants.clear();
     occlusionQueries.clear();
-}
-
-void Octree::ThreadBatchResult::Clear() {
-    opaqueBatches.clear();
 }

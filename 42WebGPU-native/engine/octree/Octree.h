@@ -106,11 +106,6 @@ public:
         std::vector<CollectBatchesTask*> collectBatchesTasks;
     };
 
-    struct ThreadBatchResult {
-        void Clear();
-        std::vector<Batch> opaqueBatches;
-    };
-
     Octree(const Camera& camera, const Frustum& frustum, const float& dt);
     ~Octree();
 
@@ -167,7 +162,6 @@ private:
     Octant m_root;
     std::vector<Octant*> m_rootLevelOctants;
     ThreadOctantResult* m_octantResults;
-    ThreadBatchResult* m_batchResults;
     std::vector<ReinsertDrawablesTask*> m_reinsertTasks;
     std::vector<OctreeNode*>* m_reinsertQueues;
     std::atomic<int> m_numPendingReinsertionTasks;
