@@ -260,7 +260,6 @@ void Octree::checkReinsertWork(Task* task, unsigned threadIndex) {
 }
 
 void Octree::updateOctree() {
-
     m_rootLevelOctants.clear();
     m_opaqueBatches.clear();
     m_occlusionQueries.clear();
@@ -318,23 +317,22 @@ void Octree::updateOctree() {
         }
         if (m_occlusionQueries.size() > 1024) {
             std::sort(m_occlusionQueries.begin(), m_occlusionQueries.end(), [](const Octant* a, const Octant* b) {
-                return a->getLevel() > b->getLevel(); 
-            });
+                return a->getLevel() > b->getLevel();
+                });
         }
     }
 
     size_t totalBatches = 0;
-    for (size_t i = 0; i < numThreads; ++i) {
-        totalBatches += m_batchResults[i].opaqueBatches.size();
+    for (size_t i = 0; i < m_rootLevelOctants.size(); ++i) {
+        size_t numTasks = m_octantResults[i].batchTaskIdx + (m_octantResults[i].drawableAcc > 0 ? 1 : 0);
+        for (size_t t = 0; t < numTasks; ++t) {
+            totalBatches += m_octantResults[i].collectBatchesTasks[t]->batches.size();
+        }
     }
     m_opaqueBatches.m_batches.reserve(totalBatches);
 
-    m_opaqueBatches.clear();
     for (size_t i = 0; i < m_rootLevelOctants.size(); ++i) {
-        size_t numTasks = m_octantResults[i].batchTaskIdx;
-        if (m_octantResults[i].drawableAcc > 0) {
-            ++numTasks;
-        }
+        size_t numTasks = m_octantResults[i].batchTaskIdx + (m_octantResults[i].drawableAcc > 0 ? 1 : 0);
         for (size_t t = 0; t < numTasks; ++t) {
             const auto& taskBatches = m_octantResults[i].collectBatchesTasks[t]->batches;
             m_opaqueBatches.m_batches.insert(
