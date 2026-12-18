@@ -130,7 +130,6 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 	WgpDebugRenderer::Get().init();
 
 	m_occlusionCulling.init(wgpContext.device, WGPUTextureFormat_Depth24Plus);
-	m_octree->setUseOcclusionCulling(m_useOcclusion);
 }
 
 ShapeCulling::~ShapeCulling() {
@@ -215,7 +214,6 @@ void ShapeCulling::update() {
 	}
 	m_trackball.idle();
 
-	m_octree->setUseOcclusionCulling(m_useOcclusion);
 	m_uniforms.projection = m_overview ? m_camera.getOrthographicMatrix() : m_camera.getPerspectiveMatrix();
 	m_uniforms.view = m_overview ? m_view : m_camera.getViewMatrix();
 	m_uniforms.env = m_camera.getRotationMatrix();
@@ -288,18 +286,14 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 				queryItems.push_back({ octant, box.getCenter(), box.getSize() });
 			}
 
-			float projection[16];
-			(m_camera.getPerspectiveMatrix()).copy(projection);
-
-			float view[16];
-			(m_camera.getViewMatrix()).copy(view);
+			float viewProjection[16];
+			(m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix()).copy(viewProjection);
 
 			if (m_occlusionCulling.encodeQueries(
 				commandEncoder,
 				wgpContext.queue,
 				m_wgpOccluderDepth.getTextureView(),
-				projection, 
-				view,
+				viewProjection,
 				queryItems))
 			{
 				for (const auto& item : queryItems) {
@@ -460,7 +454,15 @@ void ShapeCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
 	ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 	ImGui::Checkbox("Overview", &m_overview);
 	ImGui::Checkbox("Debug Tree", &m_debugTree);
-	ImGui::Checkbox("Occlusion Culling", &m_useOcclusion);
+	if (ImGui::Checkbox("Use Culling", &m_useCulling)) {
+		m_octree->setUseCulling(m_useCulling);
+	}
+	if (ImGui::Checkbox("Occlusion Culling", &m_useOcclusion)) {
+		m_octree->setUseOcclusionCulling(m_useOcclusion);
+		if (!m_useOcclusion) {
+			m_occlusionCulling.reset();
+		}
+	}
 	ImGui::End();	
 	ImGui::Render();
 	ImGui_ImplWGPU_RenderDrawData(ImGui::GetDrawData(), renderPassEncoder);

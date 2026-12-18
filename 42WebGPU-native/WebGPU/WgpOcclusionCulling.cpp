@@ -4,8 +4,7 @@
 
 static const char* OCCLUSION_SHADER_WGSL = R"(
 struct Uniforms {
-    projection : mat4x4<f32>,
-    view : mat4x4<f32>,
+    viewProjection : mat4x4<f32>
 };
 
 @group(0) @binding(0) var<uniform> uniforms : Uniforms;
@@ -13,7 +12,7 @@ struct Uniforms {
 
 @vertex
 fn vs_main(@location(0) position : vec3<f32>, @builtin(instance_index) instanceIdx : u32) -> @builtin(position) vec4<f32> {
-    return uniforms.projection * uniforms.view * boxMatrices[instanceIdx] * vec4<f32>(position, 1.0);
+    return uniforms.viewProjection * boxMatrices[instanceIdx] * vec4<f32>(position, 1.0);
 }
 )";
 
@@ -78,7 +77,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
 
     // 3. Uniform- & Storage-Buffer
     WGPUBufferDescriptor ubDesc{};
-    ubDesc.size = sizeof(float) * 32;
+    ubDesc.size = sizeof(float) * 16;
     ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
     m_uniformBuffer = wgpuDeviceCreateBuffer(m_device, &ubDesc);
 
@@ -92,7 +91,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     entries[0].binding = 0;
     entries[0].visibility = WGPUShaderStage_Vertex;
     entries[0].buffer.type = WGPUBufferBindingType_Uniform;
-    entries[0].buffer.minBindingSize = sizeof(float) * 32;
+    entries[0].buffer.minBindingSize = sizeof(float) * 16;
 
     entries[1].binding = 1;
     entries[1].visibility = WGPUShaderStage_Vertex;
@@ -107,7 +106,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     WGPUBindGroupEntry bgEntries[2]{};
     bgEntries[0].binding = 0;
     bgEntries[0].buffer = m_uniformBuffer;
-    bgEntries[0].size = sizeof(float) * 32;
+    bgEntries[0].size = sizeof(float) * 16;
 
     bgEntries[1].binding = 1;
     bgEntries[1].buffer = m_instanceStorageBuffer;
@@ -163,23 +162,31 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
 void WgpOcclusionCulling::processResults(ResultCallback onResult) {
     for (uint32_t i = 0; i < NUM_STAGING_FRAMES; ++i) {
         FrameSlot& slot = m_slots[i];
-        if (slot.mapped && !slot.userHandles.empty()) {
-            const size_t count = slot.userHandles.size();
-            const auto* results = static_cast<const uint64_t*>(
-                wgpuBufferGetConstMappedRange(slot.readBuffer, 0, count * sizeof(uint64_t))
-                );
+        if (slot.mapped) {
+            if (!slot.userHandles.empty()) {
+                if (slot.generation == m_generation) {
+                    const size_t count = slot.userHandles.size();
+                    const auto* results = static_cast<const uint64_t*>(
+                        wgpuBufferGetConstMappedRange(slot.readBuffer, 0, count * sizeof(uint64_t))
+                        );
 
-            uint32_t visibleCount = 0;
-            if (results && onResult) {
-                for (size_t q = 0; q < count; ++q) {
-                    bool isVisible = results[q] > 0;
-                    if (isVisible) ++visibleCount;
-                    onResult(slot.userHandles[q], isVisible);
+                    uint32_t visibleCount = 0;
+                    if (results && onResult) {
+                        for (size_t q = 0; q < count; ++q) {
+                            bool isVisible = results[q] > 0;
+                            if (isVisible) ++visibleCount;
+                            onResult(slot.userHandles[q], isVisible);
+                        }
+                    }
+                    m_lastTestedCount = static_cast<uint32_t>(count);
+                    m_lastVisibleCount = visibleCount;
+                }
+                else if (onResult) {
+                    for (void* handle : slot.userHandles) {
+                        onResult(handle, true);
+                    }
                 }
             }
-
-            m_lastTestedCount = static_cast<uint32_t>(count);
-            m_lastVisibleCount = visibleCount;
 
             wgpuBufferUnmap(slot.readBuffer);
             slot.mapped = false;
@@ -201,20 +208,31 @@ bool WgpOcclusionCulling::encodeQueries(
     WGPUCommandEncoder commandEncoder,
     WGPUQueue queue,
     WGPUTextureView depthTextureView,
-    const float* projection,
-    const float* view,
+    const float* viewProjection,
     const std::vector<QueryItem>& items) {
 
     if (items.empty())
         return false;
 
-    FrameSlot& slot = m_slots[m_currentSlot];
-    if (slot.needsMap || slot.mapPending || slot.mapped)
-        return false;
+    bool foundFreeSlot = false;
+    for (uint32_t i = 0; i < NUM_STAGING_FRAMES; ++i) {
+        uint32_t candidateIdx = (m_currentSlot + i) % NUM_STAGING_FRAMES;
+        const FrameSlot& candidate = m_slots[candidateIdx];
+        if (!candidate.needsMap && !candidate.mapPending && !candidate.mapped) {
+            m_currentSlot = candidateIdx;
+            foundFreeSlot = true;
+            break;
+        }
+    }
 
+    if (!foundFreeSlot) {
+        return false;
+    }
+    FrameSlot& slot = m_slots[m_currentSlot];
     const uint32_t count = std::min<uint32_t>(static_cast<uint32_t>(items.size()), MAX_QUERIES);
     slot.userHandles.clear();
     slot.userHandles.reserve(count);
+    slot.generation = m_generation;
 
     std::vector<std::array<float, 16>> boxMatrices;
     boxMatrices.reserve(count);
@@ -230,8 +248,7 @@ bool WgpOcclusionCulling::encodeQueries(
         slot.userHandles.push_back(item.userData);
     }
 
-    wgpuQueueWriteBuffer(queue, m_uniformBuffer, 0, projection, sizeof(float) * 16);
-    wgpuQueueWriteBuffer(queue, m_uniformBuffer, sizeof(float) * 16, view, sizeof(float) * 16);
+    wgpuQueueWriteBuffer(queue, m_uniformBuffer, 0, viewProjection, sizeof(float) * 16);
     wgpuQueueWriteBuffer(queue, m_instanceStorageBuffer, 0, boxMatrices.data(), count * sizeof(float) * 16);
 
     WGPURenderPassDepthStencilAttachment depthAttachment{};
@@ -263,7 +280,7 @@ bool WgpOcclusionCulling::encodeQueries(
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderResolveQuerySet(commandEncoder, m_querySet, 0, count, m_resolveBuffer, 0);
     wgpuCommandEncoderCopyBufferToBuffer(commandEncoder, m_resolveBuffer, 0, slot.readBuffer, 0, count * sizeof(uint64_t));
-    
+
     slot.queryCount = count;
     slot.needsMap = true;
     m_currentSlot = (m_currentSlot + 1) % NUM_STAGING_FRAMES;

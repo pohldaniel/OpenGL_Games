@@ -135,6 +135,22 @@ void Octant::OnOcclusionQueryResult(bool visible) {
     }
 }
 
+OctantVisibility Octant::getVisibility() const {
+    return m_visibility;
+}
+
+void Octant::setOcclusionQueryPending(bool pending) {
+    m_occlusionQueryPending = pending;
+}
+
+bool Octant::hasOccluders() const {
+    return m_numOccluders > 0;
+}
+
+unsigned char Octant::getLevel() const {
+    return m_level;
+}
+
 void Octant::pushVisibilityToChildren(Octant* octant, OctantVisibility newVisibility) {
     for (size_t i = 0; i < NUM_OCTANTS; ++i) {
         if (Octant* child = octant->m_children[i]) {
@@ -411,13 +427,7 @@ void Octree::addOcclusionQuery(Octant* octant, ThreadOctantResult& result, unsig
         return;
     }
 
-    const BoundingBox& box = octant->getCullingBox();
-    BoundingBox expandedBox(
-        box.min - Vector3f(2.5f, 2.5f, 2.5f),
-        box.max + Vector3f(2.5f, 2.5f, 2.5f)
-    );
-
-    if (expandedBox.isInside(camera.getPosition()) != BoundingBox::OUTSIDE) {
+    if (octant->getCullingBox().isInside(camera.getPosition()) != BoundingBox::OUTSIDE) {
         octant->OnOcclusionQueryResult(true);
         return;
     }
@@ -664,8 +674,13 @@ void Octree::reinsertDrawables(std::vector<OctreeNode*>& drawables) {
 }
 
 void Octree::addDrawable(OctreeNode* drawable, Octant* octant) {
+    if (!octant)
+        return;
+
     if (drawable->isOccluder()) {
-        ++octant->m_numOccluders;
+        for (Octant* curr = octant; curr != nullptr; curr = curr->getParent()) {
+            ++curr->m_numOccluders;
+        }
     }
 
     octant->m_octreeNodes.push_back(drawable);
@@ -677,8 +692,11 @@ void Octree::removeDrawable(OctreeNode* drawable, Octant* octant) {
     if (!octant)
         return;
 
-    if (drawable->isOccluder() && octant->m_numOccluders > 0) {
-        --octant->m_numOccluders;
+    if (drawable->isOccluder()) {
+        for (Octant* curr = octant; curr != nullptr; curr = curr->getParent()) {
+            if (curr->m_numOccluders > 0)
+                --curr->m_numOccluders;
+        }
     }
 
     octant->markCullingBoxDirty();

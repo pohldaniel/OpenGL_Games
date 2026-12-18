@@ -49,6 +49,7 @@ private:
 	bool m_overview = false;
 	bool m_debugTree = false;
 	bool m_useOcclusion = true;
+	bool m_useCulling = true;
 
 	Camera m_camera;
 	Uniforms m_uniforms;

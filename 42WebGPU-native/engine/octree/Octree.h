@@ -44,11 +44,10 @@ public:
     unsigned char getChildIndex(const Vector3f& position) const;
 
     void OnOcclusionQueryResult(bool visible);
-    bool OcclusionQueryPending() const { return m_occlusionQueryPending; }
-    OctantVisibility getVisibility() const { return m_visibility; }
-    void setOcclusionQueryPending(bool pending) { m_occlusionQueryPending = pending; }
-    bool hasOccluders() const { return m_numOccluders > 0; }
-    unsigned char getLevel() const { return m_level; }
+    OctantVisibility getVisibility() const;
+    void setOcclusionQueryPending(bool pending);
+    bool hasOccluders() const;
+    unsigned char getLevel() const;
 
 private:
 
@@ -93,6 +92,14 @@ class Octree {
         CollectBatchesTask(Octree* object, MemberWorkFunctionPtr function) : MemberFunctionTask<Octree>(object, function) {}
         std::vector<std::pair<Octant*, unsigned char > > octants;
         std::vector<Batch> batches;
+    };
+
+    struct ReinsertDrawablesTask : public MemberFunctionTask<Octree> {
+        ReinsertDrawablesTask(Octree* object, MemberWorkFunctionPtr function)
+            : MemberFunctionTask<Octree>(object, function) {}
+
+        OctreeNode** start = nullptr;
+        OctreeNode** end = nullptr;
     };
 
 public:
@@ -178,15 +185,5 @@ private:
 
     bool m_useOcclusionCulling = false;
     std::vector<Octant*> m_occlusionQueries;
-
     std::atomic<int> m_numPendingBatchTasks{ 0 };
-
-};
-
-struct ReinsertDrawablesTask : public MemberFunctionTask<Octree> {
-    ReinsertDrawablesTask(Octree* object, MemberWorkFunctionPtr function)
-        : MemberFunctionTask<Octree>(object, function) {}
-
-    OctreeNode** start = nullptr;
-    OctreeNode** end = nullptr;
 };

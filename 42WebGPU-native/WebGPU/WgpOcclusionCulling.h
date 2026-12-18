@@ -24,6 +24,7 @@ public:
         bool needsMap = false;
         bool mapPending = false;
         bool mapped = false;
+        uint32_t generation = 0;
     };
 
     void init(WGPUDevice device, WGPUTextureFormat depthFormat);
@@ -35,13 +36,13 @@ public:
         WGPUCommandEncoder commandEncoder,
         WGPUQueue queue,
         WGPUTextureView depthTextureView,
-        const float* projection,
-        const float* view,
+        const float* viewProjection,
         const std::vector<QueryItem>& items
     );
 
     uint32_t getLastTestedCount() const { return m_lastTestedCount; }
     uint32_t getLastVisibleCount() const { return m_lastVisibleCount; }
+    void reset() { ++m_generation; m_lastTestedCount = 0; m_lastVisibleCount = 0; }
 
 private:
 
@@ -63,4 +64,5 @@ private:
 
     uint32_t m_lastTestedCount = 0;
     uint32_t m_lastVisibleCount = 0;
+    uint32_t m_generation = 0;
 };
