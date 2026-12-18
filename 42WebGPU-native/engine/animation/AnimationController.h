@@ -27,44 +27,20 @@ struct AnimationControl {
 	float m_fadeTimeOffset;
 };
 
-class AnimatedModel;
-class AnimationNode;
+
+struct Animatable;
 class AnimationController {
 
 public:
 
-	AnimationController(AnimatedModel* animatedModel);
+	AnimationController(Animatable* animatable = nullptr);
 	~AnimationController();
 
 	void update(float dt);
 	void fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime = 0.0f);
 	bool play(const std::string& name, bool looped, float fadeInTime = 0.0f);
-
-	AnimatedModel* getAnimatedModel();
-
-private:
-
-	AnimationState* addAnimationStateFront(const Animation& animation, float fadeTime, float targetWeight, bool invertWeight = false, float weightOffset = 0.0f, float fadeTimeOffset = 0.0f);
-	AnimationState* getAnimationState(const std::string& name) const;
-	void findAnimation(const std::string& name, unsigned& index, AnimationState*& state) const;
-	void removeAnimationState(AnimationState* state);
-
-	std::vector<AnimationControl> m_animationControls;
-	AnimatedModel* m_animatedModel;
-};
-
-class AnimationControllerNew {
-
-public:
-	AnimationControllerNew(AnimationNode* animationNode = nullptr);
-	~AnimationControllerNew();
-
-	void update(float dt);
-	void fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime = 0.0f);
-	bool play(const std::string& name, bool looped, float fadeInTime = 0.0f);
-
-	void setAnimationNode(AnimationNode* animationNode);
-	AnimationNode* getAnimationNode();
+	void setAnimatable(Animatable* animatable);
+	Animatable* getAnimatable();
 
 private:
 
@@ -74,7 +50,7 @@ private:
 	void removeAnimationState(AnimationState* state);
 
 	std::vector<AnimationControl> m_animationControls;
-	AnimationNode* m_animationNode;
+	Animatable* m_animatable;
 };
 
 class AnimationManager {

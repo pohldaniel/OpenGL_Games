@@ -8,10 +8,10 @@ bool AnimationNode::CompareAnimationStates(const std::shared_ptr<AnimationState>
 
 AnimationNode::AnimationNode(const AnimatedModel& animatedModel) :
 	OctreeNode(),
+	Animatable(),
 	animatedModel(animatedModel),
 	boneDescriptions(static_cast<AnimatedMesh*>(animatedModel.getMeshes().front())->getBoneDescriptions()),
 	m_animationOrderDirty(true),
-	m_hasAnimationController(false),
 	m_animationDirty(true),
 	m_skinningDirty(true),
 	m_bones(nullptr), 

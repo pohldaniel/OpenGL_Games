@@ -12,18 +12,21 @@
 #include "Bone.h"
 #include "AnimatedModel.h"
 
+Animatable::Animatable(): m_hasAnimationController(false){
+
+}
+
 bool AnimatedModel::CompareAnimationStates(const std::shared_ptr<AnimationState>& lhs, const std::shared_ptr<AnimationState>& rhs) {
 	return lhs->getBlendLayer() < rhs->getBlendLayer();
 }
 
-AnimatedModel::AnimatedModel() {
+AnimatedModel::AnimatedModel() : Animatable(){
 	m_hasTextureCoords = false;
 	m_hasNormals = false;
 	m_hasTangents = false;
 	m_hasMaterial = false;
 	m_isStacked = false;
 	m_animationOrderDirty = true;
-	m_hasAnimationController = false;
 
 	m_numberOfTriangles = 0u;
 	m_numberOfMeshes = 0u;

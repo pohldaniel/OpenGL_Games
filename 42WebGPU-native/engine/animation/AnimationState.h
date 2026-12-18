@@ -7,6 +7,7 @@ class StateBone {
 
 public:
 	StateBone();
+	virtual ~StateBone() = default;
 
 	virtual StateBone* findChild(const std::string& name, bool recursive) const = 0;
 	virtual const Vector3f& getPosition() const = 0;

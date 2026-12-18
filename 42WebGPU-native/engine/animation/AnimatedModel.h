@@ -13,6 +13,22 @@
 #include "AnimationState.h"
 #include "Bone.h"
 
+struct Animatable {
+
+	friend class AnimationController;
+
+	Animatable();
+	virtual ~Animatable() = default;
+
+	virtual AnimationState* addAnimationState(const Animation& animation) = 0;
+	virtual AnimationState* addAnimationStateFront(const Animation& animation) = 0;
+	virtual AnimationState* findAnimationState(const std::string& name) const = 0;
+	virtual void removeAnimationState(const AnimationState* state) = 0;
+
+protected:
+	bool m_hasAnimationController;
+};
+
 struct WeightData {
 	unsigned int vertexId;
 	float weight;
@@ -27,12 +43,9 @@ struct WeightData {
 
 struct aiNode;
 class AnimatedMesh;
-
-class AnimatedModel : public Model {
+class AnimatedModel : public Model, public Animatable {
 
 	friend class AnimatedMesh;
-	friend class AnimationController;
-
 public:
 
 	AnimatedModel();
@@ -60,14 +73,14 @@ public:
 	const Quaternion& getOrientation() const;
 
 	AnimationState* findAnimationState(const Animation& animation) const;
-	AnimationState* findAnimationState(const std::string& name) const;
-	AnimationState* addAnimationState(const Animation& animation);
-	AnimationState* addAnimationStateFront(const Animation& animation);
+	AnimationState* findAnimationState(const std::string& name) const override;
+	AnimationState* addAnimationState(const Animation& animation) override;
+	AnimationState* addAnimationStateFront(const Animation& animation) override;
 
 	AnimationState* getAnimationState(size_t index) const;
 	void removeAnimationState(const Animation& animation);
 	void removeAnimationState(const std::string& name);
-	void removeAnimationState(const AnimationState* state);
+	void removeAnimationState(const AnimationState* state) override;
 	void removeAllAnimationStates();
 
 	unsigned int getStride() const override;
@@ -90,7 +103,7 @@ private:
 	bool m_hasTextureCoords, m_hasNormals, m_hasTangents, m_hasMaterial;
 	bool m_isStacked;
 
-	bool m_animationOrderDirty, m_hasAnimationController;
+	bool m_animationOrderDirty;
 	std::vector<std::shared_ptr<AnimationState>> m_animationStates;
 	BoundingBox m_boundingBox;
 

@@ -17,7 +17,7 @@
 #include "Application.h"
 #include "AnimationCulling.h"
 
-AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, States::ANIMATION_CULLING), m_animationController(&m_model) {
+AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, States::ANIMATION_CULLING) {
 	Application::SetCursorIcon(IDC_ARROW);
 	EventDispatcher::AddKeyboardListener(this);
 	EventDispatcher::AddMouseListener(this);
@@ -39,6 +39,7 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	AnimationManager::Get().getAnimation("run").loadAnimation("res/models/BetaLowpoly/Beta_Run.ani", "run", false);
 	m_model.loadModelUmd2("res/models/BetaLowpoly/Beta.mdl");
 	m_model.rotate(0.0f, 180.0f, 0.0f);
+	m_animationController.setAnimatable(&m_model);
 
 	m_wgpModel.create(m_model);
 
@@ -72,7 +73,7 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	child->setUpdateSilent(true);
 	child->OnOctreeSet(m_octree);
 	node = child;
-	m_animationControllerNew = new AnimationControllerNew(child);
+	m_animationControllerNode.setAnimatable(child);
 
 
 	wgpContext.addSahderModule("OCCLUDER_DEPTH", "res/shader/occluder_depth.wgsl");
@@ -165,7 +166,7 @@ void AnimationCulling::update() {
 
 	if (keyboard.keyDown(Keyboard::KEY_UP)) {
 		m_animationController.fadeAndPlay("run", 0.25f);
-		m_animationControllerNew->fadeAndPlay("run", 0.25f);
+		m_animationControllerNode.fadeAndPlay("run", 0.25f);
 		playerMove |= true;
 	}
 
@@ -197,10 +198,10 @@ void AnimationCulling::update() {
 
 	if (!playerMove) {
 		m_animationController.fadeAndPlay("idle", 0.2f, 0.25f);
-		m_animationControllerNew->fadeAndPlay("idle", 0.2f, 0.25f);
+		m_animationControllerNode.fadeAndPlay("idle", 0.2f, 0.25f);
 	}
 
-	m_animationControllerNew->update(m_dt);
+	m_animationControllerNode.update(m_dt);
 	node->update(m_dt);
 
 	m_animationController.update(m_dt);

@@ -56,7 +56,7 @@ private:
 
 	TrackBall m_trackball;
 	AnimatedModel m_model;
-	AnimationControllerNew* m_animationControllerNew;
+	AnimationController m_animationControllerNode;
 	AnimationController m_animationController;
 
 	SceneNode* m_scene;
