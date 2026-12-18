@@ -1,8 +1,9 @@
 #pragma once
 
+#include "../animation/AnimationState.h"
 #include "SceneNode.h"
 
-class BoneNode : public SceneNode {
+class BoneNode : public SceneNode , public StateBone {
 
 	friend class AnimationState;
 	friend class AnimationNode;
@@ -13,22 +14,27 @@ public:
 	BoneNode();
 	~BoneNode();
 
-	void setAnimationEnabled(bool enable);
+	const Vector3f& getPosition() const override;
+	const Quaternion& getOrientation() const override;
+	const Vector3f& getScale() const override;
+	const std::string& getName() const override;
+
 	void countChildBones();
 	void setIsRootBone(bool rootBone);
 	const bool isRootBone() const;
 
 	void setTransformSilent(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale);
-	bool animationEnabled() const;
+	void setTransform(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale) override;
+
 	unsigned int getNumChildBones() const;
 
 protected:
 
 	void OnTransformChanged() override;
+	StateBone* findChild(const std::string& name, bool recursive) const;
 
 private:
 
-	bool m_animationEnabled;
 	unsigned int m_numChildBones;
 	bool m_isRootBone;
 	Matrix4f m_offsetMatrix;

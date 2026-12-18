@@ -14,7 +14,11 @@ AnimationNode::AnimationNode(const AnimatedModel& animatedModel) :
 	m_hasAnimationController(false),
 	m_animationDirty(true),
 	m_skinningDirty(true),
-	m_numBones(0),
+	m_bones(nullptr), 
+	m_rootBone(nullptr),
+	m_skinMatrices(nullptr),
+	m_updateSilent(false),
+	m_numBones(0u),
 	m_boneBoundingBoxDirty(true) {
 	createBones();
 }
@@ -45,9 +49,6 @@ void AnimationNode::OnTransformChanged() {
 
 void AnimationNode::OnAnimationOrderChanged() {
 	m_animationOrderDirty = true;
-	m_animationDirty = true;
-	if (m_octree && m_octant && !m_reinsertQueued)
-		m_octree->queueUpdate(this);
 }
 
 void AnimationNode::OnAnimationChanged() {
@@ -97,7 +98,7 @@ void AnimationNode::createBones() {
 	cleanup();
 	m_numBones = static_cast<unsigned short>(boneDescriptions.size());
 	m_skinMatrices = new Matrix4f[m_numBones];
-	m_bones = new BoneNode * [m_numBones];
+	m_bones = new BoneNode*[m_numBones];
 
 	for (size_t i = 0; i < m_numBones; ++i) {
 		const BoneDescription& boneDescription = boneDescriptions[i];
@@ -128,7 +129,7 @@ void AnimationNode::createBones() {
 }
 
 void AnimationNode::update(const float dt) {
-	if (m_frameNumber && wasInView(*m_frameNumber)) {
+	if (m_frameNumber && wasInView(*m_frameNumber) || m_updateSilent) {
 		OnAnimationChanged();
 		if (m_animationDirty) {
 			updateAnimation(dt);
@@ -149,20 +150,11 @@ void AnimationNode::updateSkinning() {
 }
 
 void AnimationNode::updateAnimation(float dt) {
-
 	if (m_animationOrderDirty) {
 		std::sort(m_animationStates.begin(), m_animationStates.end(), AnimationNode::CompareAnimationStates);
 		m_animationOrderDirty = false;
 	}
-
-	for (size_t i = 0; i < m_numBones; ++i) {
-		BoneNode* bone = m_bones[i];
-		const BoneDescription& boneDescription = boneDescriptions[i];
-		if (bone->animationEnabled()) {
-			bone->setTransformSilent(boneDescription.initialPosition, boneDescription.initialRotation, boneDescription.initialScale);
-		}
-	}
-
+	
 	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
 		AnimationState* state = (*it).get();
 
@@ -173,4 +165,71 @@ void AnimationNode::updateAnimation(float dt) {
 		}
 	}
 	m_animationDirty = false;
+}
+
+AnimationState* AnimationNode::addAnimationState(const Animation& animation) {
+	if (!m_numBones)
+		return nullptr;
+
+	AnimationState* existing = findAnimationState(animation);
+	if (existing)
+		return existing;
+
+	m_animationStates.push_back(std::make_shared<AnimationState>(animation, m_rootBone));
+	OnAnimationOrderChanged();
+	return m_animationStates.back().get();
+}
+
+AnimationState* AnimationNode::addAnimationStateFront(const Animation& animation) {
+	if (!m_numBones)
+		return nullptr;
+
+	AnimationState* existing = findAnimationState(animation);
+	if (existing)
+		return existing;
+
+	m_animationStates.insert(m_animationStates.begin(), std::make_shared<AnimationState>(animation, m_rootBone));
+	return m_animationStates.front().get();
+}
+
+AnimationState* AnimationNode::findAnimationState(const Animation& animation) const {
+	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
+		if (&(*it)->getAnimation() == &animation)
+			return (*it).get();
+	}
+	return nullptr;
+}
+
+AnimationState* AnimationNode::findAnimationState(const std::string& name) const {
+	AnimationState* state = nullptr;
+	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
+		const Animation& animation = (*it)->getAnimation();
+		if (animation.m_animationName == name) {
+			return (*it).get();
+		}
+
+	}
+	return state;
+}
+
+void AnimationNode::removeAnimationState(const AnimationState* state) {
+	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
+		if ((*it).get() == state) {
+			m_animationStates.erase(it);
+			OnAnimationOrderChanged();
+			return;
+		}
+	}
+}
+
+const Matrix4f* AnimationNode::getSkinMatrices() const {
+	return m_skinMatrices;
+}
+
+unsigned short AnimationNode::getNumBones() const {
+	return m_numBones;
+}
+
+void AnimationNode::setUpdateSilent(bool updateSilent) {
+	m_updateSilent = updateSilent;
 }

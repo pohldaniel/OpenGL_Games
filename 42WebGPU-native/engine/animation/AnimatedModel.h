@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <memory>
 
 #include <engine/Model.h>
 #include <engine/Mesh.h>
@@ -10,6 +11,7 @@
 #include "../Material.h"
 #include "BoneDescription.h"
 #include "AnimationState.h"
+#include "Bone.h"
 
 struct WeightData {
 	unsigned int vertexId;
@@ -24,7 +26,6 @@ struct WeightData {
 };
 
 struct aiNode;
-class Bone;
 class AnimatedMesh;
 
 class AnimatedModel : public Model {

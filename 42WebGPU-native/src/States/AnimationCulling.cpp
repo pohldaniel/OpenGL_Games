@@ -7,6 +7,7 @@
 #include <WebGPU/WgpRenderer.h>
 
 #include <engine/animation/AnimationController.h>
+
 #include <engine/scene/ShapeNode.h>
 #include <engine/input/GamePad.h>
 #include <engine/WorkQueue.h>
@@ -66,7 +67,13 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	m_octree->setUseOcclusionCulling(true);
 
 	m_scene = new SceneNode();
-	ShapeNode* child;
+	AnimationNode* child = m_scene->addChild<AnimationNode>(m_model);
+	child->setSortKey(0);
+	child->setUpdateSilent(true);
+	child->OnOctreeSet(m_octree);
+	node = child;
+	m_animationControllerNew = new AnimationControllerNew(child);
+
 
 	wgpContext.addSahderModule("OCCLUDER_DEPTH", "res/shader/occluder_depth.wgsl");
 	wgpContext.createRenderPipeline("OCCLUDER_DEPTH", "RP_OCCLUDER_DEPTH", VL_PTN,
@@ -158,6 +165,7 @@ void AnimationCulling::update() {
 
 	if (keyboard.keyDown(Keyboard::KEY_UP)) {
 		m_animationController.fadeAndPlay("run", 0.25f);
+		m_animationControllerNew->fadeAndPlay("run", 0.25f);
 		playerMove |= true;
 	}
 
@@ -189,14 +197,18 @@ void AnimationCulling::update() {
 
 	if (!playerMove) {
 		m_animationController.fadeAndPlay("idle", 0.2f, 0.25f);
+		m_animationControllerNew->fadeAndPlay("idle", 0.2f, 0.25f);
 	}
+
+	m_animationControllerNew->update(m_dt);
+	node->update(m_dt);
 
 	m_animationController.update(m_dt);
 	m_model.update(m_dt);
 	m_model.updateSkinning();
 
 	const AnimatedMesh* mesh = static_cast<const AnimatedMesh*>(m_model.getMesh());
-	wgpuQueueWriteBuffer(wgpContext.queue, m_skinBuffer.getBuffer(), 0u, mesh->getSkinMatrices(), mesh->getNumBones() * sizeof(Matrix4f));
+	wgpuQueueWriteBuffer(wgpContext.queue, m_skinBuffer.getBuffer(), 0u, node->getSkinMatrices(), node->getNumBones() * sizeof(Matrix4f));
 
 	m_frustum.updatePlane(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
 	m_frustum.updateVertices(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());

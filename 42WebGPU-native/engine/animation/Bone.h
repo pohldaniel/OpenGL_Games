@@ -4,8 +4,9 @@
 #include <string>
 
 #include <engine/Vector.h>
+#include "AnimationState.h"
 
-class Bone  {
+class Bone : public StateBone {
 
 	friend class AnimatedMesh;
 	friend class AnimatedModel;
@@ -18,7 +19,6 @@ public:
 	
 	void countChildBones();
 
-	bool animationEnabled() const;
 	size_t getNumChildBones() const;
 
 	void setPosition(const Vector3f& position);
@@ -30,11 +30,12 @@ public:
 	void setIsRootBone(bool rootBone);
 	void setAnimationEnabled(bool enable);
 	void setTransformSilent(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale);
-	void setTransform(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale);
+	void setTransform(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale) override;
 
-	const Vector3f& getPosition() const;
-	const Quaternion& getOrientation() const;
-	const Vector3f& getScale() const;
+	const Vector3f& getPosition() const override;
+	const Quaternion& getOrientation() const override;
+	const Vector3f& getScale() const override;
+	const std::string& getName() const override;
 
 	bool isRootBone() const;
 	void setHasParent(bool hasParent);
@@ -46,14 +47,14 @@ public:
 protected:
 
 	void OnTransformChanged();	
-	const std::string& getName() const;
-	
+	Bone* findChild(const std::string& name, bool recursive) const override;
+
 private:
 	
 	Bone* addChild(Bone* node);
 	void eraseChild(Bone* child);
 	void eraseAllChildren(size_t offset = 0u);
-	Bone* findChild(const std::string& name, bool recursive) const;
+	
 
 	Bone* m_parent;
 	std::list<std::unique_ptr<Bone>> m_children;
@@ -63,7 +64,6 @@ private:
 	bool m_hasParent;
 
 	mutable bool m_isDirty;
-	bool m_animationEnabled;
 
 	std::string m_name;
 	Vector3f m_position;

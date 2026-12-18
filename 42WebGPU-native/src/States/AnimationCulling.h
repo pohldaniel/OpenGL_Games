@@ -3,9 +3,10 @@
 #include <engine/input/MouseEventListener.h>
 #include <engine/input/KeyboardEventListener.h>
 #include <engine/animation/AnimatedModel.h>
-#include <engine/octree/Octree.h>
+#include <engine/scene/AnimationNode.h>
 #include <engine/scene/SceneNode.h>
 #include <engine/scene/ShapeNode.h>
+#include <engine/octree/Octree.h>
 #include <engine/shape/Shape.h>
 #include <engine/TrackBall.h>
 #include <engine/Camera.h>
@@ -55,6 +56,7 @@ private:
 
 	TrackBall m_trackball;
 	AnimatedModel m_model;
+	AnimationControllerNew* m_animationControllerNew;
 	AnimationController m_animationController;
 
 	SceneNode* m_scene;
@@ -62,6 +64,7 @@ private:
 	Frustum m_frustum;
 	Matrix4f m_view;
 	std::vector<Matrix4f> m_instances;
+	AnimationNode* node;
 
 	WgpBuffer m_uniformBuffer, m_skinBuffer;
 	WGPUBindGroup m_bindGroupAnimation;

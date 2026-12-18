@@ -9,6 +9,7 @@ class AnimationState;
 class AnimationNode : public OctreeNode {
 
 	friend class AnimationController;
+	friend class AnimationControllerNew;
 
 public:
 
@@ -17,6 +18,15 @@ public:
 
 	void OnOctreeSet(Octree* octree) override;
 	void update(const float dt);
+
+	AnimationState* addAnimationState(const Animation& animation);
+	AnimationState* addAnimationStateFront(const Animation& animation);
+	AnimationState* findAnimationState(const Animation& animation) const;
+	AnimationState* findAnimationState(const std::string& name) const;
+	void removeAnimationState(const AnimationState* state);
+	const Matrix4f* getSkinMatrices() const;
+	unsigned short getNumBones() const;
+	void setUpdateSilent(bool updateSilent);
 
 protected:
 
@@ -43,6 +53,7 @@ private:
 	bool m_animationOrderDirty;
 	bool m_hasAnimationController;
 	unsigned short m_numBones;
+	bool m_updateSilent;
 
 	BoneNode* m_rootBone;
 	BoneNode** m_bones;

@@ -28,6 +28,7 @@ struct AnimationControl {
 };
 
 class AnimatedModel;
+class AnimationNode;
 class AnimationController {
 
 public:
@@ -50,6 +51,30 @@ private:
 
 	std::vector<AnimationControl> m_animationControls;
 	AnimatedModel* m_animatedModel;
+};
+
+class AnimationControllerNew {
+
+public:
+	AnimationControllerNew(AnimationNode* animationNode = nullptr);
+	~AnimationControllerNew();
+
+	void update(float dt);
+	void fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime = 0.0f);
+	bool play(const std::string& name, bool looped, float fadeInTime = 0.0f);
+
+	void setAnimationNode(AnimationNode* animationNode);
+	AnimationNode* getAnimationNode();
+
+private:
+
+	AnimationState* addAnimationStateFront(const Animation& animation, float fadeTime, float targetWeight, bool invertWeight = false, float weightOffset = 0.0f, float fadeTimeOffset = 0.0f);
+	AnimationState* getAnimationState(const std::string& name) const;
+	void findAnimation(const std::string& name, unsigned& index, AnimationState*& state) const;
+	void removeAnimationState(AnimationState* state);
+
+	std::vector<AnimationControl> m_animationControls;
+	AnimationNode* m_animationNode;
 };
 
 class AnimationManager {
