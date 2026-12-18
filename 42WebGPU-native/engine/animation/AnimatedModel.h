@@ -43,6 +43,7 @@ public:
 	void cleanup();
 
 	void loadModel(const std::vector<std::string>& fileNames, short addVirtualRoots = 0);
+	void loadModelUmd2(const std::string& path);
 	void loadModelAssimp(const std::string& path, short addVirtualRoots = 0, bool reverseBoneList = false);
 	
 	void rotate(float pitch, float yaw, float roll);
@@ -74,6 +75,7 @@ public:
 	const Matrix4f& getWorldTransformation() const;
 	Mesh* mesh(unsigned short index = 0u) const;
 	std::vector<std::shared_ptr<AnimationState>>& animationStates();
+	const BoundingBox& getBoundingBox() const;
 
 private:
 
@@ -89,6 +91,7 @@ private:
 
 	bool m_animationOrderDirty, m_hasAnimationController;
 	std::vector<std::shared_ptr<AnimationState>> m_animationStates;
+	BoundingBox m_boundingBox;
 
 	static bool CompareAnimationStates(const std::shared_ptr<AnimationState>& lhs, const std::shared_ptr<AnimationState>& rhs);
 };

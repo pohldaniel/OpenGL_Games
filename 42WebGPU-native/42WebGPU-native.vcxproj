@@ -198,7 +198,9 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="engine\octree\Octree.cpp" />
     <ClCompile Include="engine\RandomColor.cpp" />
     <ClCompile Include="engine\RandomNew.cpp" />
+    <ClCompile Include="engine\scene\AnimationNode.cpp" />
     <ClCompile Include="engine\scene\BaseNode.cpp" />
+    <ClCompile Include="engine\scene\BoneNode.cpp" />
     <ClCompile Include="engine\scene\CollisionNode.cpp" />
     <ClCompile Include="engine\scene\Node.cpp" />
     <ClCompile Include="engine\scene\OctreeNode.cpp" />
@@ -255,6 +257,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="src\Entities\Player.cpp" />
     <ClCompile Include="src\ImguiExtension.cpp" />
     <ClCompile Include="src\States\ABuffer.cpp" />
+    <ClCompile Include="src\States\AnimationCulling.cpp" />
     <ClCompile Include="src\States\AudioDecode.cpp" />
     <ClCompile Include="src\States\Compute.cpp" />
     <ClCompile Include="src\States\ComputeParticleEasing.cpp" />
@@ -346,7 +349,9 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="engine\RandomColor.h" />
     <ClInclude Include="engine\RandomNew.h" />
     <ClInclude Include="engine\Rect.h" />
+    <ClInclude Include="engine\scene\AnimationNode.h" />
     <ClInclude Include="engine\scene\BaseNode.h" />
+    <ClInclude Include="engine\scene\BoneNode.h" />
     <ClInclude Include="engine\scene\CollisionNode.h" />
     <ClInclude Include="engine\scene\Node.h" />
     <ClInclude Include="engine\scene\OctreeNode.h" />
@@ -416,6 +421,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="src\Globals.h" />
     <ClInclude Include="src\ImguiExtension.h" />
     <ClInclude Include="src\States\ABuffer.h" />
+    <ClInclude Include="src\States\AnimationCulling.h" />
     <ClInclude Include="src\States\AudioDecode.h" />
     <ClInclude Include="src\States\Compute.h" />
     <ClInclude Include="src\States\ComputeParticleEasing.h" />

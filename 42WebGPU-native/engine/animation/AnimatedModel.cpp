@@ -124,6 +124,15 @@ void AnimatedModel::loadModel(const std::vector<std::string>& filePaths, short a
 	}
 }
 
+void AnimatedModel::loadModelUmd2(const std::string& path) {
+	Utils::Umd2IO umd2Converter;
+	m_meshes.emplace_back(new AnimatedMesh(this));
+	AnimatedMesh* mesh = static_cast<AnimatedMesh*>(m_meshes.back());
+
+	umd2Converter.umd2ToBuffer(path.c_str(), { 1.0f, 1.0f, 1.0f }, mesh->vertexBuffer(), mesh->indexBuffer(), mesh->stride(), mesh->weights(), mesh->joints(), mesh->boneDescriptions(), m_boundingBox);
+	mesh->createBones();
+}
+
 void AnimatedModel::loadModelAssimp(const std::string& path, short addVirtualRoots, bool reverseBoneList) {
 
 	bool exportTangents = false;
@@ -497,6 +506,10 @@ Mesh* AnimatedModel::mesh(unsigned short index) const {
 
 std::vector<std::shared_ptr<AnimationState>>& AnimatedModel::animationStates() {
 	return m_animationStates;
+}
+
+const BoundingBox& AnimatedModel::getBoundingBox() const {
+	return m_boundingBox;
 }
 ///////////////////////////////////////////////////////////
 AnimatedMesh::AnimatedMesh(AnimatedModel* model) : m_model(model), m_skinMatrices(nullptr), m_bones(nullptr), m_rootBone(nullptr){

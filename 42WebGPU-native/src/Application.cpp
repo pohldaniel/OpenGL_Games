@@ -41,6 +41,7 @@
 #include <States/WaterSimulation.h>
 #include <States/VolumetricTexture.h>
 #include <States/ShapeCulling.h>
+#include <States/AnimationCulling.h>
 
 #include "Application.h"
 #include "Globals.h"
@@ -369,7 +370,8 @@ void Application::initStates() {
 	//Machine->addStateAtTop(new WireframeOverlay(*Machine));
 	//Machine->addStateAtTop(new WaterSimulation(*Machine));
 	//Machine->addStateAtTop(new VolumetricTexture(*Machine));
-	Machine->addStateAtTop(new ShapeCulling(*Machine));
+	//Machine->addStateAtTop(new ShapeCulling(*Machine));
+	Machine->addStateAtTop(new AnimationCulling(*Machine));
 }
 
 void Application::processEvent(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {

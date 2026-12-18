@@ -12,14 +12,16 @@ class OctreeNode : public SceneNode {
 
 public:
 
-	OctreeNode(const Vector3f min, const Vector3f max);
+	OctreeNode();
 	~OctreeNode();
 
 	void OnRenderAABB() const override;
-	void OnOctreeSet(Octree* octree); 
+	virtual void OnOctreeSet(Octree* octree); 
 	void removeFromOctree(); 
 	void OnTransformChanged() override;
+
 	const BoundingBox& getWorldBoundingBox() const;
+	virtual const BoundingBox& getLocalBoundingBox() const = 0;
 
 	Octant* getOctant() const;
 	Octree* getOctree() const;
@@ -37,17 +39,15 @@ public:
 protected:
 
 	virtual void OnBoundingBoxChanged();
+	mutable BoundingBox m_worldBoundingBox;
+	unsigned short* m_frameNumber = nullptr;
+	Octree* m_octree = nullptr;
+	Octant* m_octant = nullptr;
+	mutable bool m_reinsertQueued = false;
 
 private:
 
-	mutable BoundingBox m_localBoundingBox;
-	mutable BoundingBox m_worldBoundingBox;
-
-    Octant* m_octant = nullptr; 
-	Octree* m_octree = nullptr;
-	mutable bool m_reinsertQueued = false; 
 	mutable bool m_worldBoundingBoxDirty = true;
-	unsigned short* m_frameNumber = nullptr;
 	unsigned short m_lastFrameNumber = 0;
 	int m_sortKey = 0;
 	bool m_occluder = false;

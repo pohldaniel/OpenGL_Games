@@ -20,10 +20,10 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 	EventDispatcher::AddKeyboardListener(this);
 	EventDispatcher::AddMouseListener(this);
 
-	m_camera.perspective(72.0f, static_cast<float>(Application::Width) / static_cast<float>(Application::Height), 0.1f, 1000.0f);
-
 	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
+	m_camera.perspective(72.0f, aspect, 0.1f, 1000.0f);
 	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
+
 	m_view.lookAt(Vector3f(0.0f, 80.0f, 0.0f), Vector3f(0.0f, 80.0f - 1.0f, 0.0f), Vector3f(0.0f, 0.0f, 1.0f));
 	m_view *= Matrix4f::Rotate(0.0f, 180.0f, 0.0f);
 
@@ -85,7 +85,7 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 	}
 
 	child = m_scene->addChild<ShapeNode>(m_quad);
-	child->setPosition(0.0f, 0.0f, 35.0f);
+	child->setPosition(45.0f, 0.0f, 35.0f);
 	child->setSortKey(0);
 	child->setOccluder(true);
 	child->OnOctreeSet(m_octree);
@@ -100,7 +100,6 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 	m_wgpModels[6].create(m_cone);
 	m_wgpModels[7].create(m_dice);
 	
-
 	wgpContext.addSahderModule("CULLING", "res/shader/culling.wgsl");
 	wgpContext.createRenderPipeline("CULLING", "RP_CULLING", VL_PTN,
 		{ wgpContext.createBindGroupLayout()
@@ -382,8 +381,9 @@ void ShapeCulling::OnKeyUp(const Event::KeyboardEvent& event) {
 }
 
 void ShapeCulling::resize(int deltaW, int deltaH) {
-	m_camera.perspective(72.0f, static_cast<float>(Application::Width) / static_cast<float>(Application::Height), 0.1f, 1000.0f);
-	m_camera.orthographic(0.0f, static_cast<float>(Application::Width), static_cast<float>(Application::Height), 0.0f, -1.0f, 1.0f);
+	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
+	m_camera.perspective(72.0f, aspect, 0.1f, 1000.0f);
+	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
 }
 
 void ShapeCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
@@ -421,6 +421,8 @@ void ShapeCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
 	}
 
 	ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+	const size_t drawnCount = m_octree->getOpaqueBatches().m_batches.size();
+	ImGui::Text("Gezeichnete Objekte: %zu", drawnCount);
 	ImGui::Checkbox("Overview", &m_overview);
 	ImGui::Checkbox("Debug Tree", &m_debugTree);
 	if (ImGui::Checkbox("Use Culling", &m_useCulling)) {

@@ -2,6 +2,7 @@
 
 #include <string>
 #include <engine/Vector.h>
+#include <engine/BoundingBox.h>
 
 struct BoneDescription {
 	BoneDescription();
@@ -13,4 +14,7 @@ struct BoneDescription {
 	Matrix4f offsetMatrix;
 	int parentIndex;
 	float radius;
+
+	bool active;
+	BoundingBox boundingBox;
 };

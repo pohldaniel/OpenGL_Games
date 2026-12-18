@@ -15,8 +15,12 @@ public:
 	void addChild(ShapeNode* node);
 	const Shape& getShape() const;
 
+protected:
+
+	const BoundingBox& getLocalBoundingBox() const;
+
 private:
 
 	const Shape& shape;
-
+	BoundingBox m_localBoundingBox;
 };

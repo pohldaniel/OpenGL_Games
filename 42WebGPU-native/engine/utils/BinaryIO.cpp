@@ -1,4 +1,5 @@
 #include <iostream>
+#include <set>
 #include <rapidjson/document.h>
 #include <rapidjson/istreamwrapper.h>
 #include "BinaryIO.h"
@@ -631,4 +632,330 @@ void Utils::JsonIO::jsonToObj(const char* path, const char* outFileObj) {
 	}
 
 	fileOut.close();
+}
+
+void Utils::Umd2IO::umd2ToBuffer(const char* path, std::array<float, 3> scale, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer, uint32_t& stride, std::vector<std::array<float, 4>>& weights, std::vector<std::array<unsigned int, 4>>& joints, std::vector<BoneDescription>& boneDescriptions, BoundingBox& boundingBox) {
+	std::vector<std::array<short, 3>> faces;
+	std::map<std::pair<unsigned int, unsigned int>, std::tuple<unsigned int, unsigned int, std::vector<unsigned int>>> geomteries;
+
+	std::ifstream file(path, std::ios::binary);
+
+	std::string ret;
+	ret.resize(4);
+	file.read(&ret[0], 4 * sizeof(char));
+	char metaData[4];
+
+	//Num VertexBuffer
+	file.read(metaData, sizeof(unsigned int));
+	Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	file.read(metaData, sizeof(unsigned int));
+	unsigned int vertexCount = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	file.read(metaData, sizeof(unsigned int));
+	unsigned int numElements = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	unsigned int vertexSize = 0;
+	stride = 0u;
+	if (ret == "UMD2") {
+		for (unsigned j = 0; j < numElements; ++j) {
+			file.read(metaData, sizeof(unsigned int));
+			unsigned int elementDesc = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+			VertexElementSemantic semantic = (VertexElementSemantic)((elementDesc >> 8) & 0xff);
+
+			vertexSize += Utils::ELEMENT_TYPESIZES[elementDesc & 0xff];
+			if (semantic == SEM_POSITION)
+				stride += 3u;
+
+			if (semantic == SEM_NORMAL)
+				stride += 3u;
+
+			if (semantic == SEM_TEXCOORD)
+				stride += 2u;
+		}
+	}else {
+		if (numElements & 1) {
+			vertexSize += sizeof(float) * 3;
+			stride += 3u;
+		}
+		if (numElements & 2) {
+			vertexSize += sizeof(float) * 3;
+			stride += 3u;
+		}
+		if (numElements & 4)
+			vertexSize += 4;
+		if (numElements & 8)
+			vertexSize += sizeof(float) * 2;
+		if (numElements & 16) {
+			vertexSize += sizeof(float) * 2;
+			stride += 2u;
+		}
+		if (numElements & 32)
+			vertexSize += sizeof(float) * 3;
+		if (numElements & 64)
+			vertexSize += sizeof(float) * 3;
+		if (numElements & 128)
+			vertexSize += sizeof(float) * 4;
+		if (numElements & 256)
+			vertexSize += sizeof(float) * 4;
+		if (numElements & 512)
+			vertexSize += 4;
+	}
+
+	file.read(metaData, sizeof(unsigned int));
+	file.read(metaData, sizeof(unsigned int));
+
+	char* buffer = new char[vertexCount * vertexSize];
+	file.read(buffer, vertexCount * vertexSize);
+
+	for (unsigned int i = 0; i < vertexCount * vertexSize; i = i + vertexSize) {
+
+		Utils::UFloat value[4];
+		value[0].c[0] = buffer[i + 0]; value[0].c[1] = buffer[i + 1]; value[0].c[2] = buffer[i + 2]; value[0].c[3] = buffer[i + 3];
+		value[1].c[0] = buffer[i + 4]; value[1].c[1] = buffer[i + 5]; value[1].c[2] = buffer[i + 6]; value[1].c[3] = buffer[i + 7];
+		value[2].c[0] = buffer[i + 8]; value[2].c[1] = buffer[i + 9]; value[2].c[2] = buffer[i + 10]; value[2].c[3] = buffer[i + 11];
+		vertexBuffer.push_back(value[0].flt * scale[0]); vertexBuffer.push_back(value[1].flt * scale[1]); vertexBuffer.push_back(value[2].flt * scale[2]);
+
+		if (numElements & 8 && ret == "UMDL") {
+			value[0].c[0] = buffer[i + 28]; value[0].c[1] = buffer[i + 29]; value[0].c[2] = buffer[i + 30]; value[0].c[3] = buffer[i + 31];
+			value[1].c[0] = buffer[i + 32]; value[1].c[1] = buffer[i + 33]; value[1].c[2] = buffer[i + 34]; value[1].c[3] = buffer[i + 35];
+		}
+		else {
+			value[0].c[0] = buffer[i + 24]; value[0].c[1] = buffer[i + 25]; value[0].c[2] = buffer[i + 26]; value[0].c[3] = buffer[i + 27];
+			value[1].c[0] = buffer[i + 28]; value[1].c[1] = buffer[i + 29]; value[1].c[2] = buffer[i + 30]; value[1].c[3] = buffer[i + 31];
+		}
+		vertexBuffer.push_back(value[0].flt); vertexBuffer.push_back(value[1].flt);
+
+		value[0].c[0] = buffer[i + 12]; value[0].c[1] = buffer[i + 13]; value[0].c[2] = buffer[i + 14]; value[0].c[3] = buffer[i + 15];
+		value[1].c[0] = buffer[i + 16]; value[1].c[1] = buffer[i + 17]; value[1].c[2] = buffer[i + 18]; value[1].c[3] = buffer[i + 19];
+		value[2].c[0] = buffer[i + 20]; value[2].c[1] = buffer[i + 21]; value[2].c[2] = buffer[i + 22]; value[2].c[3] = buffer[i + 23];
+		vertexBuffer.push_back(value[0].flt); vertexBuffer.push_back(value[1].flt); vertexBuffer.push_back(value[2].flt);
+
+		value[0].c[0] = buffer[i + vertexSize - 20]; value[0].c[1] = buffer[i + vertexSize - 19]; value[0].c[2] = buffer[i + vertexSize - 18]; value[0].c[3] = buffer[i + vertexSize - 17];
+		value[1].c[0] = buffer[i + vertexSize - 16]; value[1].c[1] = buffer[i + vertexSize - 15]; value[1].c[2] = buffer[i + vertexSize - 14]; value[1].c[3] = buffer[i + vertexSize - 13];
+		value[2].c[0] = buffer[i + vertexSize - 12]; value[2].c[1] = buffer[i + vertexSize - 11]; value[2].c[2] = buffer[i + vertexSize - 10]; value[2].c[3] = buffer[i + vertexSize - 9];
+		value[3].c[0] = buffer[i + vertexSize - 8]; value[3].c[1] = buffer[i + vertexSize - 7]; value[3].c[2] = buffer[i + vertexSize - 6]; value[3].c[3] = buffer[i + vertexSize - 5];
+		weights.push_back({ value[0].flt , value[1].flt , value[2].flt ,  value[3].flt });
+		joints.push_back({ static_cast<unsigned int>(buffer[i + vertexSize - 4]),  static_cast<unsigned int>(buffer[i + vertexSize - 3]), static_cast<unsigned int>(buffer[i + vertexSize - 2]), static_cast<unsigned int>(buffer[i + vertexSize - 1]) });
+	}
+	delete buffer;
+
+	// Num IndexBuffer
+	file.read(metaData, sizeof(unsigned int));
+
+	file.read(metaData, sizeof(unsigned int));
+	unsigned int indexCount = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	file.read(metaData, sizeof(unsigned int));
+	unsigned int indexSize = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	buffer = new char[indexCount * indexSize];
+	file.read(buffer, indexCount * indexSize);
+
+	for (unsigned int i = 0; i < indexCount * indexSize; i = i + indexSize * 3) {
+		Utils::UShort value[3];
+		value[0].c[0] = buffer[i + 0]; value[0].c[1] = buffer[i + 1];
+		value[1].c[0] = buffer[i + 2]; value[1].c[1] = buffer[i + 3];
+		value[2].c[0] = buffer[i + 4]; value[2].c[1] = buffer[i + 5];
+		faces.push_back({ value[0].shrt, value[1].shrt, value[2].shrt });
+	}
+	delete buffer;
+
+	file.read(metaData, sizeof(unsigned int));
+	unsigned int numGeometries = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	for (unsigned int i = 0; i < numGeometries; ++i) {
+		std::vector<unsigned int> boneMap;
+
+		file.read(metaData, sizeof(unsigned int));
+		unsigned int boneMappingCount = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+		buffer = new char[boneMappingCount * sizeof(unsigned int)];
+		if (boneMappingCount) {
+			file.read(buffer, boneMappingCount * sizeof(unsigned int));
+			for (unsigned int i = 0; i < boneMappingCount * sizeof(unsigned int); i = i + sizeof(unsigned int)) {
+				Utils::UUint value;
+				value.c[0] = buffer[i + 0]; value.c[1] = buffer[i + 1]; value.c[2] = buffer[i + 2]; value.c[3] = buffer[i + 3];
+				boneMap.push_back(value.unt);
+			}
+		}
+		delete buffer;
+
+		file.read(metaData, sizeof(unsigned int));
+		unsigned int numLodLevels = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+		for (unsigned int j = 0; j < numLodLevels; ++j) {
+			file.read(metaData, sizeof(float));
+			float lodDistance = Utils::bytesToFloatLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+			file.read(metaData, sizeof(unsigned int));
+			file.read(metaData, sizeof(unsigned int));
+			unsigned int vbRef = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+			file.read(metaData, sizeof(unsigned int));
+			unsigned int ibRef = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+			file.read(metaData, sizeof(unsigned int));
+			unsigned int drawStart = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+			file.read(metaData, sizeof(unsigned int));
+			unsigned int drawCount = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+			geomteries[std::make_pair(i, j)] = std::make_tuple(drawStart / 3, drawCount / 3, boneMap);
+		}
+	}
+	std::set<short> processedVertices;
+
+	for (const std::pair<std::pair<unsigned int, unsigned int>, std::tuple<unsigned int, unsigned int, std::vector<unsigned int>>>& geometrie : geomteries) {
+		if (geometrie.first.second == 0u) {
+			for (unsigned int i = std::get<0>(geometrie.second); i < std::get<0>(geometrie.second) + std::get<1>(geometrie.second); i++) {
+				indexBuffer.push_back(faces[i][0]); indexBuffer.push_back(faces[i][1]); indexBuffer.push_back(faces[i][2]);
+				if (!std::get<2>(geometrie.second).empty()) {
+					if (processedVertices.find(faces[i][0]) == processedVertices.end()) {
+						processedVertices.insert(faces[i][0]);
+						joints[faces[i][0]][0] = std::get<2>(geometrie.second)[joints[faces[i][0]][0]];
+						joints[faces[i][0]][1] = std::get<2>(geometrie.second)[joints[faces[i][0]][1]];
+						joints[faces[i][0]][2] = std::get<2>(geometrie.second)[joints[faces[i][0]][2]];
+						joints[faces[i][0]][3] = std::get<2>(geometrie.second)[joints[faces[i][0]][3]];
+					}
+
+					if (processedVertices.find(faces[i][1]) == processedVertices.end()) {
+						processedVertices.insert(faces[i][1]);
+						joints[faces[i][1]][0] = std::get<2>(geometrie.second)[joints[faces[i][1]][0]];
+						joints[faces[i][1]][1] = std::get<2>(geometrie.second)[joints[faces[i][1]][1]];
+						joints[faces[i][1]][2] = std::get<2>(geometrie.second)[joints[faces[i][1]][2]];
+						joints[faces[i][1]][3] = std::get<2>(geometrie.second)[joints[faces[i][1]][3]];
+					}
+
+					if (processedVertices.find(faces[i][2]) == processedVertices.end()) {
+						processedVertices.insert(faces[i][2]);
+						joints[faces[i][2]][0] = std::get<2>(geometrie.second)[joints[faces[i][2]][0]];
+						joints[faces[i][2]][1] = std::get<2>(geometrie.second)[joints[faces[i][2]][1]];
+						joints[faces[i][2]][2] = std::get<2>(geometrie.second)[joints[faces[i][2]][2]];
+						joints[faces[i][2]][3] = std::get<2>(geometrie.second)[joints[faces[i][2]][3]];
+					}
+				}
+			}
+		}
+	}
+
+	//Num Morphs
+	file.read(metaData, sizeof(unsigned int));
+	unsigned int numMorphs = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	file.read(metaData, sizeof(unsigned int));
+	unsigned int numBones = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+	boneDescriptions.resize(numBones);
+
+	for (size_t i = 0; i < numBones; ++i) {
+		BoneDescription& boneDescription = boneDescriptions[i];
+
+		std::string boneName;
+		while (true) {
+			file.read(metaData, sizeof(char));
+			if (!metaData[0])
+				break;
+			else
+				boneName += metaData[0];
+		}
+
+		boneDescription.name = boneName;
+
+		file.read(metaData, sizeof(unsigned int));
+		boneDescription.parentIndex = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+
+		char* bufferBoneTrans = new char[48];
+
+		file.read(bufferBoneTrans, 12);
+		Utils::UFloat position[3];
+		position[0].c[0] = bufferBoneTrans[0]; position[0].c[1] = bufferBoneTrans[1]; position[0].c[2] = bufferBoneTrans[2]; position[0].c[3] = bufferBoneTrans[3];
+		position[1].c[0] = bufferBoneTrans[4]; position[1].c[1] = bufferBoneTrans[5]; position[1].c[2] = bufferBoneTrans[6]; position[1].c[3] = bufferBoneTrans[7];
+		position[2].c[0] = bufferBoneTrans[8]; position[2].c[1] = bufferBoneTrans[9]; position[2].c[2] = bufferBoneTrans[10]; position[2].c[3] = bufferBoneTrans[11];
+		boneDescription.initialPosition.set(position[0].flt, position[1].flt, position[2].flt);
+
+		file.read(bufferBoneTrans, 16);
+		Utils::UFloat orientation[4];
+		orientation[0].c[0] = bufferBoneTrans[0]; orientation[0].c[1] = bufferBoneTrans[1]; orientation[0].c[2] = bufferBoneTrans[2]; orientation[0].c[3] = bufferBoneTrans[3];
+		orientation[1].c[0] = bufferBoneTrans[4]; orientation[1].c[1] = bufferBoneTrans[5]; orientation[1].c[2] = bufferBoneTrans[6]; orientation[1].c[3] = bufferBoneTrans[7];
+		orientation[2].c[0] = bufferBoneTrans[8]; orientation[2].c[1] = bufferBoneTrans[9]; orientation[2].c[2] = bufferBoneTrans[10]; orientation[2].c[3] = bufferBoneTrans[11];
+		orientation[3].c[0] = bufferBoneTrans[12]; orientation[3].c[1] = bufferBoneTrans[13]; orientation[3].c[2] = bufferBoneTrans[14]; orientation[3].c[3] = bufferBoneTrans[15];
+		boneDescription.initialRotation.set(orientation[1].flt, orientation[2].flt, orientation[3].flt, orientation[0].flt);
+
+		file.read(bufferBoneTrans, 12);
+		Utils::UFloat scale[3];
+		scale[0].c[0] = bufferBoneTrans[0]; scale[0].c[1] = bufferBoneTrans[1]; scale[0].c[2] = bufferBoneTrans[2]; scale[0].c[3] = bufferBoneTrans[3];
+		scale[1].c[0] = bufferBoneTrans[4]; scale[1].c[1] = bufferBoneTrans[5]; scale[1].c[2] = bufferBoneTrans[6]; scale[1].c[3] = bufferBoneTrans[7];
+		scale[2].c[0] = bufferBoneTrans[8]; scale[2].c[1] = bufferBoneTrans[9]; scale[2].c[2] = bufferBoneTrans[10]; scale[2].c[3] = bufferBoneTrans[11];
+		boneDescription.initialScale.set(scale[0].flt, scale[1].flt, scale[2].flt);
+
+		file.read(bufferBoneTrans, 48);
+		Utils::UFloat offset[12];
+		offset[0].c[0] = bufferBoneTrans[0]; offset[0].c[1] = bufferBoneTrans[1]; offset[0].c[2] = bufferBoneTrans[2]; offset[0].c[3] = bufferBoneTrans[3];
+		offset[1].c[0] = bufferBoneTrans[4]; offset[1].c[1] = bufferBoneTrans[5]; offset[1].c[2] = bufferBoneTrans[6]; offset[1].c[3] = bufferBoneTrans[7];
+		offset[2].c[0] = bufferBoneTrans[8]; offset[2].c[1] = bufferBoneTrans[9]; offset[2].c[2] = bufferBoneTrans[10]; offset[2].c[3] = bufferBoneTrans[11];
+		offset[3].c[0] = bufferBoneTrans[12]; offset[3].c[1] = bufferBoneTrans[13]; offset[3].c[2] = bufferBoneTrans[14]; offset[3].c[3] = bufferBoneTrans[15];
+
+		offset[4].c[0] = bufferBoneTrans[16]; offset[4].c[1] = bufferBoneTrans[17]; offset[4].c[2] = bufferBoneTrans[18]; offset[4].c[3] = bufferBoneTrans[19];
+		offset[5].c[0] = bufferBoneTrans[20]; offset[5].c[1] = bufferBoneTrans[21]; offset[5].c[2] = bufferBoneTrans[22]; offset[5].c[3] = bufferBoneTrans[23];
+		offset[6].c[0] = bufferBoneTrans[24]; offset[6].c[1] = bufferBoneTrans[25]; offset[6].c[2] = bufferBoneTrans[26]; offset[6].c[3] = bufferBoneTrans[27];
+		offset[7].c[0] = bufferBoneTrans[28]; offset[7].c[1] = bufferBoneTrans[29]; offset[7].c[2] = bufferBoneTrans[30]; offset[7].c[3] = bufferBoneTrans[31];
+
+		offset[8].c[0] = bufferBoneTrans[32]; offset[8].c[1] = bufferBoneTrans[33]; offset[8].c[2] = bufferBoneTrans[34]; offset[8].c[3] = bufferBoneTrans[35];
+		offset[9].c[0] = bufferBoneTrans[36]; offset[9].c[1] = bufferBoneTrans[37]; offset[9].c[2] = bufferBoneTrans[38]; offset[9].c[3] = bufferBoneTrans[39];
+		offset[10].c[0] = bufferBoneTrans[40]; offset[10].c[1] = bufferBoneTrans[41]; offset[10].c[2] = bufferBoneTrans[42]; offset[10].c[3] = bufferBoneTrans[43];
+		offset[11].c[0] = bufferBoneTrans[44]; offset[11].c[1] = bufferBoneTrans[45]; offset[11].c[2] = bufferBoneTrans[46]; offset[11].c[3] = bufferBoneTrans[47];
+
+		boneDescription.offsetMatrix.set(offset[0].flt, offset[4].flt, offset[8].flt, 0.0f,
+			offset[1].flt, offset[5].flt, offset[9].flt, 0.0f,
+			offset[2].flt, offset[6].flt, offset[10].flt, 0.0f,
+			offset[3].flt, offset[7].flt, offset[11].flt, 1.0f);
+
+		delete[] bufferBoneTrans;
+
+		file.read(metaData, sizeof(unsigned char));
+		unsigned char boneCollisionType = metaData[0];
+
+		const float BONE_SIZE_THRESHOLD = 0.05f;
+
+		if (boneCollisionType & 1) {
+			file.read(metaData, sizeof(float));
+			boneDescription.radius = Utils::bytesToFloatLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+			if (boneDescription.radius < BONE_SIZE_THRESHOLD * 0.5f)
+				boneDescription.active = false;
+		}
+
+		if (boneCollisionType & 2) {
+			char* bufferBox = new char[24];
+			file.read(bufferBox, 24);
+			Utils::UFloat box[6];
+			box[0].c[0] = bufferBox[0]; box[0].c[1] = bufferBox[1]; box[0].c[2] = bufferBox[2]; box[0].c[3] = bufferBox[3];
+			box[1].c[0] = bufferBox[4]; box[1].c[1] = bufferBox[5]; box[1].c[2] = bufferBox[6]; box[1].c[3] = bufferBox[7];
+			box[2].c[0] = bufferBox[8]; box[2].c[1] = bufferBox[9]; box[2].c[2] = bufferBox[10]; box[2].c[3] = bufferBox[11];
+
+			box[3].c[0] = bufferBox[12]; box[3].c[1] = bufferBox[13]; box[3].c[2] = bufferBox[14]; box[3].c[3] = bufferBox[15];
+			box[4].c[0] = bufferBox[16]; box[4].c[1] = bufferBox[17]; box[4].c[2] = bufferBox[18]; box[4].c[3] = bufferBox[19];
+			box[5].c[0] = bufferBox[20]; box[5].c[1] = bufferBox[21]; box[5].c[2] = bufferBox[22]; box[5].c[3] = bufferBox[23];
+
+			boneDescription.boundingBox.min.set(box[0].flt, box[1].flt, box[2].flt);
+			boneDescription.boundingBox.max.set(box[3].flt, box[4].flt, box[5].flt);
+			delete[] bufferBox;
+			if (boneDescription.boundingBox.getSize().length() < BONE_SIZE_THRESHOLD)
+				boneDescription.active = false;
+		}
+	}
+
+	char* bufferBox = new char[24];
+	file.read(bufferBox, 24);
+	Utils::UFloat box[6];
+	box[0].c[0] = bufferBox[0]; box[0].c[1] = bufferBox[1]; box[0].c[2] = bufferBox[2]; box[0].c[3] = bufferBox[3];
+	box[1].c[0] = bufferBox[4]; box[1].c[1] = bufferBox[5]; box[1].c[2] = bufferBox[6]; box[1].c[3] = bufferBox[7];
+	box[2].c[0] = bufferBox[8]; box[2].c[1] = bufferBox[9]; box[2].c[2] = bufferBox[10]; box[2].c[3] = bufferBox[11];
+
+	box[3].c[0] = bufferBox[12]; box[3].c[1] = bufferBox[13]; box[3].c[2] = bufferBox[14]; box[3].c[3] = bufferBox[15];
+	box[4].c[0] = bufferBox[16]; box[4].c[1] = bufferBox[17]; box[4].c[2] = bufferBox[18]; box[4].c[3] = bufferBox[19];
+	box[5].c[0] = bufferBox[20]; box[5].c[1] = bufferBox[21]; box[5].c[2] = bufferBox[22]; box[5].c[3] = bufferBox[23];
+
+	boundingBox.min.set(box[0].flt, box[1].flt, box[2].flt);
+	boundingBox.max.set(box[3].flt, box[4].flt, box[5].flt);
+
+	delete bufferBox;
+
+	file.close();
 }

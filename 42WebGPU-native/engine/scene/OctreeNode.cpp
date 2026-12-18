@@ -4,7 +4,9 @@
 #include "../octree/Octree.h"
 #include "OctreeNode.h"
 
-OctreeNode::OctreeNode(const Vector3f min, const Vector3f max) : SceneNode(), m_localBoundingBox(min, max) {
+OctreeNode::OctreeNode() : 
+	SceneNode(),  
+	m_reinsertQueued(false) {
 	
 }
 
@@ -37,7 +39,7 @@ void OctreeNode::OnOctreeSet(Octree* octree) {
 
 const BoundingBox& OctreeNode::getWorldBoundingBox() const {
 	if (m_worldBoundingBoxDirty) {
-		m_worldBoundingBox = m_localBoundingBox.transformed(getWorldTransformation());
+		m_worldBoundingBox = getLocalBoundingBox().transformed(getWorldTransformation());
 		m_worldBoundingBoxDirty = false;
 	}
 	return m_worldBoundingBox;
