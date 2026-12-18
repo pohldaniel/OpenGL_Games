@@ -15,7 +15,6 @@
 #include <WebGPU/WgpData.h>
 #include <WebGPU/WgpBuffer.h>
 #include <WebGPU/WgpModel.h>
-#include <WebGPU/WgpOcclusionCulling.h>
 
 class ShapeCulling : public State, public MouseEventListener, public KeyboardEventListener {
 
@@ -42,7 +41,6 @@ public:
 private:
 
 	void renderUi(const WGPURenderPassEncoder& renderPassEncoder);
-	void splat();
 
 	bool m_initUi = true;
 	bool m_drawUi = true;
@@ -66,7 +64,4 @@ private:
 	WgpBuffer m_uniformBuffer, m_storageBuffer;
 	std::vector<WgpModel> m_wgpModels;
 	WGPUBindGroup m_bindGroup;
-
-	WgpOcclusionCulling m_occlusionCulling;
-	WgpTexture m_wgpOccluderDepth;
 };

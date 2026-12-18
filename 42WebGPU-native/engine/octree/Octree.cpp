@@ -1,7 +1,6 @@
 #include <WebGPU/WgpDebugRenderer.h>
 #include <engine/Camera.h>
 #include "Octree.h"
-#include <iostream>
 
 static const float DEFAULT_OCTREE_SIZE = 1000.0f;
 static const int DEFAULT_OCTREE_LEVELS = 8;
@@ -10,8 +9,16 @@ static const size_t MIN_THREADED_UPDATE = 16;
 static const size_t NODES_PER_BATCH_TASK = 128;
 
 Octant::Octant()
-    : m_parent(nullptr), m_numChildren(0), m_level(0), m_childIndex(0),
-    m_cullingBoxDirty(true), m_drawDebug(true) {
+    : m_parent(nullptr), 
+      m_numChildren(0), 
+      m_level(0), 
+      m_childIndex(0),
+      m_cullingBoxDirty(true), 
+      m_drawDebug(true), 
+      m_numOccluders(0), 
+      m_occlusionQueryPending(false),
+      m_occlusionQueryTimer(OCCLUSION_QUERY_INTERVAL),
+      m_visibility(VIS_VISIBLE_UNKNOWN){
     for (size_t i = 0; i < NUM_OCTANTS; ++i) {
         m_children[i] = nullptr;
     }
@@ -198,7 +205,9 @@ Octree::Octree(const Camera& camera, const Frustum& frustum, const float& dt) :
     m_dt(dt),
     m_frameNumber(0),
     m_useCulling(true),
-    m_useOcclusionCulling(true) {
+    m_occlusionCulling(false),
+    m_wasOlusionCulling(false),
+    m_numPendingBatchTasks{ 0 } {
 
     m_root.Initialize(nullptr, BoundingBox(-DEFAULT_OCTREE_SIZE, DEFAULT_OCTREE_SIZE), DEFAULT_OCTREE_LEVELS, 0);
 
@@ -243,6 +252,8 @@ Octree::~Octree() {
         delete m_reinsertTasks[i];
         m_reinsertTasks[i] = nullptr;
     }
+    m_wgpOcclusionCulling.shutdown();
+    m_wgpOccluderDepth.markForDelete();
 }
 
 void Octree::update() {
@@ -334,7 +345,7 @@ void Octree::updateOctree() {
         }
     }
 
-    if (m_useOcclusionCulling) {
+    if (m_occlusionCulling) {
         for (size_t i = 0; i < NUM_OCTANT_TASKS; ++i) {
             auto& threadQueries = m_octantResults[i].occlusionQueries;
             m_occlusionQueries.insert(
@@ -437,6 +448,10 @@ void Octree::addOcclusionQuery(Octant* octant, ThreadOctantResult& result, unsig
     }
 }
 
+const std::vector<Octant*>& Octree::getPendingOcclusionQueries() const { 
+    return m_occlusionQueries;
+}
+
 void Octree::collectOctants(Octant* octant, ThreadOctantResult& result, unsigned char planeMask) {
     const BoundingBox& octantBox = octant->getCullingBox();
 
@@ -444,13 +459,13 @@ void Octree::collectOctants(Octant* octant, ThreadOctantResult& result, unsigned
         planeMask = m_useCulling ? frustum.isInsideMasked(octantBox, planeMask) : 0x00;
 
         if (planeMask == 0xff) {
-            if (m_useOcclusionCulling && octant->getVisibility() != VIS_OUTSIDE_FRUSTUM)
+            if (m_occlusionCulling && octant->getVisibility() != VIS_OUTSIDE_FRUSTUM)
                 octant->setVisibility(VIS_OUTSIDE_FRUSTUM, true);
             return;
         }
     }
 
-    if (m_useOcclusionCulling) {
+    if (m_occlusionCulling) {
         if (octant->hasOccluders()) {
             octant->setVisibility(VIS_VISIBLE, false);
         }else {
@@ -569,6 +584,22 @@ bool Octree::getThreadedUpdate() const {
 
 void Octree::setUseCulling(bool useCulling) {
     m_useCulling = useCulling;
+    updateEffectiveOcclusionState();
+}
+
+void Octree::setUseOcclusionCulling(bool useOcclusion) {
+    m_wasOlusionCulling = useOcclusion;
+    updateEffectiveOcclusionState();
+}
+
+void Octree::updateEffectiveOcclusionState() {
+    bool effectiveState = m_useCulling && m_wasOlusionCulling;
+    if (m_occlusionCulling != effectiveState) {
+        m_occlusionCulling = effectiveState;
+        if (!m_occlusionCulling) {
+            m_wgpOcclusionCulling.reset();
+        }
+    }
 }
 
 Octant* Octree::getRoot() const {
@@ -791,4 +822,56 @@ void Octree::ThreadOctantResult::Clear() {
     batchTaskIdx = 0;
     octants.clear();
     occlusionQueries.clear();
+}
+
+void Octree::initOcclusion(WGPUDevice device, uint32_t width, uint32_t height, WGPUTextureFormat depthFormat) {
+    m_wgpOccluderDepth.createEmpty(width, height, 1u, WGPUTextureUsage_TextureBinding | WGPUTextureUsage_RenderAttachment, depthFormat);
+    m_wgpOcclusionCulling.init(device, depthFormat);
+}
+
+void Octree::resizeOcclusion(uint32_t width, uint32_t height) {
+    if (width > 0 && height > 0) {
+        m_wgpOccluderDepth.resize(width, height);
+    }
+}
+
+void Octree::encodeOcclusionQueries(WGPUCommandEncoder commandEncoder, WGPUQueue queue, const float* viewProjection) {
+    if (!m_occlusionCulling || m_occlusionQueries.empty())
+        return;
+
+    const size_t queryCount = std::min<size_t>(m_occlusionQueries.size(), WgpOcclusionCulling::MAX_QUERIES);
+    std::vector<WgpOcclusionCulling::QueryItem> queryItems;
+    queryItems.reserve(queryCount);
+
+    for (size_t i = 0; i < queryCount; ++i) {
+        Octant* octant = m_occlusionQueries[i];
+        const BoundingBox& box = octant->getCullingBox();
+        queryItems.push_back({ octant, box.getCenter(), box.getSize() });
+    }
+
+    if (m_wgpOcclusionCulling.encodeQueries(
+        commandEncoder,
+        queue,
+        m_wgpOccluderDepth.getTextureView(),
+        viewProjection,
+        queryItems)) {
+        for (const auto& item : queryItems) {
+            static_cast<Octant*>(item.userData)->setOcclusionQueryPending(true);
+        }
+    }
+}
+
+void Octree::OnPostDraw() {
+    m_wgpOcclusionCulling.OnPostDraw();
+    if (m_occlusionCulling) {
+        m_wgpOcclusionCulling.processResults([](void* userData, bool visible) {
+            if (Octant* octant = static_cast<Octant*>(userData)) {
+                octant->OnOcclusionQueryResult(visible);
+            }
+        });
+    }
+}
+
+WgpTexture& Octree::getOccluderDepth() { 
+    return m_wgpOccluderDepth; 
 }

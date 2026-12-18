@@ -67,6 +67,9 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 
 	WorkQueue::Init(8);
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
+	m_octree->initOcclusion(wgpContext.device, Application::Width, Application::Height, WGPUTextureFormat_Depth24Plus);
+	m_octree->setUseOcclusionCulling(true);
+
 	m_scene = new SceneNode();
 	ShapeNode* child;
 	for (int x = -10; x < 10; x++) {
@@ -109,8 +112,6 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 		{ DEPTH_STENCIL_STATE | BLEND_STATE | FRAGMENT_STATE, ColorMode::WRITE_RGBA, DepthMode::WRITE, StencilMode::DEFAULT, BlendMode::ALPHA_BLENDING, WGPUTextureFormat_Undefined, WGPUCullMode_Undefined }
 	);
 
-	m_wgpOccluderDepth.createEmpty(Application::Width, Application::Height, 1u, WGPUTextureUsage_TextureBinding | WGPUTextureUsage_RenderAttachment, WGPUTextureFormat_Depth24Plus);
-;
 	wgpContext.addSahderModule("OCCLUDER_DEPTH", "res/shader/occluder_depth.wgsl");
 	wgpContext.createRenderPipeline("OCCLUDER_DEPTH", "RP_OCCLUDER_DEPTH", VL_PTN,
 		{ wgpContext.createBindGroupLayout()
@@ -128,8 +129,6 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 		.build();
 
 	WgpDebugRenderer::Get().init();
-
-	m_occlusionCulling.init(wgpContext.device, WGPUTextureFormat_Depth24Plus);
 }
 
 ShapeCulling::~ShapeCulling() {
@@ -141,7 +140,6 @@ ShapeCulling::~ShapeCulling() {
 
 	wgpuBindGroupRelease(m_bindGroup);
 	m_bindGroup = nullptr;
-	m_occlusionCulling.shutdown();
 
 	delete m_scene;
 	delete m_octree;
@@ -239,71 +237,47 @@ void ShapeCulling::render() {
 void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
 	
 	const auto& batches = m_octree->getOpaqueBatches().m_batches;
+
 	m_instances.clear();
 	m_instances.reserve(batches.size());
-	std::vector<const Batch*> occluderBatches;
-	for (const Batch& batch : batches) {
-		if (batch.octreeNode->isOccluder()) {
-			m_instances.push_back(batch.octreeNode->getWorldTransformation());
-			occluderBatches.push_back(&batch);
-		}
-	}
-	const uint32_t occluderCount = static_cast<uint32_t>(m_instances.size());
+
+	uint32_t occluderCount = 0;
 	for (const Batch& batch : batches) {
 		m_instances.push_back(batch.octreeNode->getWorldTransformation());
+		if (batch.octreeNode->isOccluder()) {
+			++occluderCount;
+		}
 	}
 
 	if (!m_instances.empty()) {
 		wgpuQueueWriteBuffer(wgpContext.queue, m_storageBuffer.getBuffer(), 0u, m_instances.data(), m_instances.size() * sizeof(Matrix4f));
 	}
-
 	if (m_useOcclusion && !m_overview) {
-		WgpRenderer::DrawDepth(m_wgpOccluderDepth, [this, &occluderBatches](const WGPURenderPassEncoder& renderPassEncoder) {			
+		WgpRenderer::DrawDepth(m_octree->getOccluderDepth(), [this, &batches, occluderCount](const WGPURenderPassEncoder& renderPassEncoder) {
 			wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_OCCLUDER_DEPTH"));
 			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
+
 			uint32_t firstInst = 0;
-			while (firstInst < static_cast<uint32_t>(occluderBatches.size())) {
-				int modelIdx = occluderBatches[firstInst]->sortKey;
+			while (firstInst < occluderCount) {
+				int modelIdx = batches[firstInst].sortKey;
+
 				uint32_t count = 1;
-				while (firstInst + count < occluderBatches.size() &&
-					occluderBatches[firstInst + count]->sortKey == modelIdx) {
+				while (firstInst + count < occluderCount &&
+					batches[firstInst + count].sortKey == modelIdx) {
 					++count;
 				}
+
 				m_wgpModels[modelIdx].drawRaw(renderPassEncoder, count, firstInst);
 				firstInst += count;
 			}
 		});
 
-		const auto& pendingOctants = m_octree->getPendingOcclusionQueries();
-		if (!pendingOctants.empty()) {
-			const size_t queryCount = std::min<size_t>(pendingOctants.size(), WgpOcclusionCulling::MAX_QUERIES);
-			std::vector<WgpOcclusionCulling::QueryItem> queryItems;
-			queryItems.reserve(queryCount);
+		float viewProjection[16];
+		(m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix()).copy(viewProjection);
 
-			for (size_t i = 0; i < queryCount; ++i) {
-				Octant* octant = pendingOctants[i];
-				const BoundingBox& box = octant->getCullingBox();
-				queryItems.push_back({ octant, box.getCenter(), box.getSize() });
-			}
-
-			float viewProjection[16];
-			(m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix()).copy(viewProjection);
-
-			if (m_occlusionCulling.encodeQueries(
-				commandEncoder,
-				wgpContext.queue,
-				m_wgpOccluderDepth.getTextureView(),
-				viewProjection,
-				queryItems))
-			{
-				for (const auto& item : queryItems) {
-					static_cast<Octant*>(item.userData)->setOcclusionQueryPending(true);
-				}
-			}
-		}
+		m_octree->encodeOcclusionQueries(commandEncoder, wgpContext.queue, viewProjection);
 	}
 	{
-		std::cout << " GEZEICHNET: " << batches.size() << std::endl;
 		WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
 		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_CULLING"));
 		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
@@ -317,7 +291,7 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 					batches[firstInstance + instanceCount].sortKey == currentModelIdx) {
 					++instanceCount;
 				}
-				m_wgpModels[currentModelIdx].drawRaw(renderPassEncoder, instanceCount, occluderCount + firstInstance);
+				m_wgpModels[currentModelIdx].drawRaw(renderPassEncoder, instanceCount, firstInstance);
 				firstInstance += instanceCount;
 			}
 		}
@@ -357,12 +331,7 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 }
 
 void ShapeCulling::OnPostDraw() {
-	m_occlusionCulling.onPostSubmit();
-	if (m_useOcclusion) {
-		m_occlusionCulling.processResults([](void* userData, bool visible) {
-			static_cast<Octant*>(userData)->OnOcclusionQueryResult(visible);
-		});
-	}
+	m_octree->OnPostDraw();
 }
 
 void ShapeCulling::OnMouseMotion(const Event::MouseMoveEvent& event) {
@@ -459,9 +428,6 @@ void ShapeCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
 	}
 	if (ImGui::Checkbox("Occlusion Culling", &m_useOcclusion)) {
 		m_octree->setUseOcclusionCulling(m_useOcclusion);
-		if (!m_useOcclusion) {
-			m_occlusionCulling.reset();
-		}
 	}
 	ImGui::End();	
 	ImGui::Render();

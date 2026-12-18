@@ -303,7 +303,7 @@ void WgpOcclusionCulling::shutdown() {
     }
 }
 
-void WgpOcclusionCulling::onPostSubmit() {
+void WgpOcclusionCulling::OnPostDraw() {
     for (uint32_t i = 0; i < NUM_STAGING_FRAMES; ++i) {
         FrameSlot& slot = m_slots[i];
         if (slot.needsMap) {

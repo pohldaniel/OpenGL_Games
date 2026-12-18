@@ -5,6 +5,9 @@
 #include <atomic>
 #include <utility>
 
+#include <WebGPU/WgpTexture.h>
+#include <WebGPU/WgpOcclusionCulling.h>
+
 #include "../scene/OctreeNode.h"
 #include "../Frustum.h"
 #include "../BoundingBox.h"
@@ -141,10 +144,16 @@ public:
     const ThreadOctantResult* getOctantResults() const;
     const BatchQueue& getOpaqueBatches() const;
 
-    void setUseOcclusionCulling(bool useOcclusionCulling) { m_useOcclusionCulling = useOcclusionCulling; }
-    bool getUseOcclusionCulling() const { return m_useOcclusionCulling; }
+    void setUseOcclusionCulling(bool useOcclusionCulling);
     void addOcclusionQuery(Octant* octant, ThreadOctantResult& result, unsigned char planeMask);
-    const std::vector<Octant*>& getPendingOcclusionQueries() const { return m_occlusionQueries; }
+    const std::vector<Octant*>& getPendingOcclusionQueries() const;
+
+    void initOcclusion(WGPUDevice device, uint32_t width, uint32_t height, WGPUTextureFormat depthFormat);
+    void resizeOcclusion(uint32_t width, uint32_t height);
+    void encodeOcclusionQueries(WGPUCommandEncoder commandEncoder, WGPUQueue queue, const float* viewProjection);
+    void OnPostDraw();
+
+    WgpTexture& getOccluderDepth();
 
 private:
 
@@ -161,6 +170,7 @@ private:
     template <class T>
     void collectDrawables(std::vector<OctreeNode*>& result, Octant* octant, const T& volume, unsigned short drawableFlags, unsigned layerMask) const;
     void collectBatchesWork(Task* task_, unsigned threadIndex);
+    void updateEffectiveOcclusionState();
 
     volatile bool m_threadedUpdate;
     std::vector<OctreeNode*> m_updateQueue;
@@ -177,13 +187,17 @@ private:
 
     unsigned short m_frameNumber;
     bool m_useCulling;
+    bool m_occlusionCulling;
+    bool m_wasOlusionCulling;
 
     const Frustum& frustum;
     const Camera& camera;
     const float& m_dt;
     WorkQueue* workQueue;
 
-    bool m_useOcclusionCulling = false;
     std::vector<Octant*> m_occlusionQueries;
-    std::atomic<int> m_numPendingBatchTasks{ 0 };
+    std::atomic<int> m_numPendingBatchTasks;
+
+    WgpOcclusionCulling m_wgpOcclusionCulling;
+    WgpTexture m_wgpOccluderDepth;
 };

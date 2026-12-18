@@ -29,7 +29,7 @@ public:
 
     void init(WGPUDevice device, WGPUTextureFormat depthFormat);
     void shutdown();
-    void onPostSubmit();
+    void OnPostDraw();
 
     void processResults(ResultCallback onResult);
     bool encodeQueries(
