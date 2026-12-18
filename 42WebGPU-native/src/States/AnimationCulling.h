@@ -56,17 +56,16 @@ private:
 
 	TrackBall m_trackball;
 	AnimatedModel m_model;
-	AnimationController m_animationControllerNode;
-	AnimationController m_animationController;
+	AnimationController m_animationController1, m_animationController2;
 
 	SceneNode* m_scene;
 	Octree* m_octree;
 	Frustum m_frustum;
 	Matrix4f m_view;
 	std::vector<Matrix4f> m_instances;
-	AnimationNode* node;
+	AnimationNode *node1, *node2;
 
-	WgpBuffer m_uniformBuffer, m_skinBuffer;
-	WGPUBindGroup m_bindGroupAnimation;
+	WgpBuffer m_uniformBuffer, m_skinBuffer1, m_skinBuffer2;
+	WGPUBindGroup m_bindGroup1, m_bindGroup2;
 	WgpModel m_wgpModel;
 };

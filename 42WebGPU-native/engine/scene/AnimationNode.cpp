@@ -113,7 +113,7 @@ void AnimationNode::createBones() {
 	for (size_t i = 0; i < m_numBones; ++i) {
 		const BoneDescription& boneDescription = boneDescriptions[i];
 		if (boneDescription.parentIndex == i) {
-			m_bones[i]->setParent(nullptr);
+			m_bones[i]->setParent(this);
 			m_rootBone = m_bones[i];
 			m_bones[i]->setIsRootBone(true);
 		}else if (boneDescription.parentIndex == -1) {

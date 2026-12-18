@@ -57,7 +57,7 @@ public:
 	void cleanup();
 
 	void loadModel(const std::vector<std::string>& fileNames, short addVirtualRoots = 0);
-	void loadModelUmd2(const std::string& path);
+	void loadModelUmd2(const std::string& path, short addVirtualRoots = 0);
 	void loadModelAssimp(const std::string& path, short addVirtualRoots = 0, bool reverseBoneList = false);
 	
 	void rotate(float pitch, float yaw, float roll);

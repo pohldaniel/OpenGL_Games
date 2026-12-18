@@ -50,7 +50,6 @@ private:
 	mutable bool m_animationDirty;
 	mutable bool m_skinningDirty;
 	bool m_animationOrderDirty;
-	//bool m_hasAnimationController;
 	unsigned short m_numBones;
 	bool m_updateSilent;
 

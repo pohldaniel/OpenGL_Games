@@ -39,7 +39,6 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	AnimationManager::Get().getAnimation("run").loadAnimation("res/models/BetaLowpoly/Beta_Run.ani", "run", false);
 	m_model.loadModelUmd2("res/models/BetaLowpoly/Beta.mdl");
 	m_model.rotate(0.0f, 180.0f, 0.0f);
-	m_animationController.setAnimatable(&m_model);
 
 	m_wgpModel.create(m_model);
 
@@ -56,7 +55,8 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	m_uniforms.lightPosition = Vector3f(50.0f, 100.0f, -100.0f);
 	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0, &m_uniforms, sizeof(Uniforms));
 
-	m_skinBuffer.createBuffer(sizeof(Matrix4f) * 96u, WGPUBufferUsage_CopyDst | WGPUBufferUsage_Storage);
+	m_skinBuffer1.createBuffer(sizeof(Matrix4f) * 96u, WGPUBufferUsage_CopyDst | WGPUBufferUsage_Storage);
+	m_skinBuffer2.createBuffer(sizeof(Matrix4f) * 96u, WGPUBufferUsage_CopyDst | WGPUBufferUsage_Storage);
 
 	wgpContext.setClearColor({ 0.494f, 0.686f, 0.796f, 1.0f });
 	wgpContext.OnDraw = std::bind(&AnimationCulling::OnDraw, this, std::placeholders::_1, std::placeholders::_2);
@@ -71,10 +71,18 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	AnimationNode* child = m_scene->addChild<AnimationNode>(m_model);
 	child->setSortKey(0);
 	child->setUpdateSilent(true);
+	child->setPosition(0.5f, 0.0f, 0.0f);
 	child->OnOctreeSet(m_octree);
-	node = child;
-	m_animationControllerNode.setAnimatable(child);
+	node1 = child;
+	m_animationController1.setAnimatable(node1);
 
+	child = m_scene->addChild<AnimationNode>(m_model);
+	child->setSortKey(0);
+	child->setUpdateSilent(true);
+	child->setPosition(-0.5f, 0.0f, 0.0f);
+	child->OnOctreeSet(m_octree);
+	node2 = child;
+	m_animationController2.setAnimatable(node2);
 
 	wgpContext.addSahderModule("OCCLUDER_DEPTH", "res/shader/occluder_depth.wgsl");
 	wgpContext.createRenderPipeline("OCCLUDER_DEPTH", "RP_OCCLUDER_DEPTH", VL_PTN,
@@ -95,9 +103,14 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 			.build()
 		}, 1u);
 
-	m_bindGroupAnimation = wgpContext.createRenderBindGroup("RP_ANIMATION")
+	m_bindGroup1 = wgpContext.createRenderBindGroup("RP_ANIMATION")
 		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
-		.bindBuffer(1u, m_skinBuffer.getBuffer(), wgpuBufferGetSize(m_skinBuffer.getBuffer()))
+		.bindBuffer(1u, m_skinBuffer1.getBuffer(), wgpuBufferGetSize(m_skinBuffer1.getBuffer()))
+		.build();
+
+	m_bindGroup2 = wgpContext.createRenderBindGroup("RP_ANIMATION")
+		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
+		.bindBuffer(1u, m_skinBuffer2.getBuffer(), wgpuBufferGetSize(m_skinBuffer2.getBuffer()))
 		.build();
 
 	WgpDebugRenderer::Get().init();
@@ -108,10 +121,14 @@ AnimationCulling::~AnimationCulling() {
 	EventDispatcher::RemoveMouseListener(this);
 
 	m_uniformBuffer.markForDelete();
-	m_skinBuffer.markForDelete();
+	m_skinBuffer1.markForDelete();
+	m_skinBuffer2.markForDelete();
 
-	wgpuBindGroupRelease(m_bindGroupAnimation);
-	m_bindGroupAnimation = nullptr;
+	wgpuBindGroupRelease(m_bindGroup1);
+	m_bindGroup1 = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroup2);
+	m_bindGroup2 = nullptr;
 
 	delete m_scene;
 	delete m_octree;
@@ -165,8 +182,8 @@ void AnimationCulling::update() {
 	}
 
 	if (keyboard.keyDown(Keyboard::KEY_UP)) {
-		m_animationController.fadeAndPlay("run", 0.25f);
-		m_animationControllerNode.fadeAndPlay("run", 0.25f);
+		m_animationController1.fadeAndPlay("run", 0.25f);
+		m_animationController2.fadeAndPlay("run", 0.25f);
 		playerMove |= true;
 	}
 
@@ -197,19 +214,17 @@ void AnimationCulling::update() {
 	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0u, &m_uniforms, sizeof(Uniforms));
 
 	if (!playerMove) {
-		m_animationController.fadeAndPlay("idle", 0.2f, 0.25f);
-		m_animationControllerNode.fadeAndPlay("idle", 0.2f, 0.25f);
+		m_animationController1.fadeAndPlay("idle", 0.2f, 0.25f);
+		m_animationController2.fadeAndPlay("idle", 0.2f, 0.25f);
 	}
 
-	m_animationControllerNode.update(m_dt);
-	node->update(m_dt);
+	m_animationController1.update(m_dt);
+	node1->update(m_dt);
+	wgpuQueueWriteBuffer(wgpContext.queue, m_skinBuffer1.getBuffer(), 0u, node1->getSkinMatrices(), node1->getNumBones() * sizeof(Matrix4f));
 
-	m_animationController.update(m_dt);
-	m_model.update(m_dt);
-	m_model.updateSkinning();
-
-	const AnimatedMesh* mesh = static_cast<const AnimatedMesh*>(m_model.getMesh());
-	wgpuQueueWriteBuffer(wgpContext.queue, m_skinBuffer.getBuffer(), 0u, node->getSkinMatrices(), node->getNumBones() * sizeof(Matrix4f));
+	m_animationController2.update(m_dt);
+	node2->update(m_dt);
+	wgpuQueueWriteBuffer(wgpContext.queue, m_skinBuffer2.getBuffer(), 0u, node2->getSkinMatrices(), node2->getNumBones() * sizeof(Matrix4f));
 
 	m_frustum.updatePlane(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
 	m_frustum.updateVertices(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
@@ -224,13 +239,31 @@ void AnimationCulling::render() {
 }
 
 void AnimationCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
-	WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
-	wgpuRenderPassEncoderSetViewport(renderPassEncoder, 0.0f, 0.0f, static_cast<float>(Application::Width), static_cast<float>(Application::Height), 0.0f, 1.0f);
-	wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_ANIMATION"));
-	wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroupAnimation, 0u, nullptr);
-	m_wgpModel.drawRaw(renderPassEncoder);
-	wgpuRenderPassEncoderEnd(renderPassEncoder);
-	wgpuRenderPassEncoderRelease(renderPassEncoder);
+	 {
+		WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
+		wgpuRenderPassEncoderSetViewport(renderPassEncoder, 0.0f, 0.0f, static_cast<float>(Application::Width), static_cast<float>(Application::Height), 0.0f, 1.0f);
+		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_ANIMATION"));
+		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup1, 0u, nullptr);
+		m_wgpModel.drawRaw(renderPassEncoder);
+		wgpuRenderPassEncoderEnd(renderPassEncoder);
+		wgpuRenderPassEncoderRelease(renderPassEncoder);
+	}
+
+	{
+		 WGPURenderPassColorAttachment renderPassColorAttachment = renderPassDescriptor.colorAttachments[0];
+		 renderPassColorAttachment.loadOp = WGPULoadOp::WGPULoadOp_Load;
+
+		 WGPURenderPassDescriptor rndrPssDscrptor = renderPassDescriptor;
+		 rndrPssDscrptor.colorAttachments = &renderPassColorAttachment;
+
+		 WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &rndrPssDscrptor);
+		wgpuRenderPassEncoderSetViewport(renderPassEncoder, 0.0f, 0.0f, static_cast<float>(Application::Width), static_cast<float>(Application::Height), 0.0f, 1.0f);
+		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_ANIMATION"));
+		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup2, 0u, nullptr);
+		m_wgpModel.drawRaw(renderPassEncoder);
+		wgpuRenderPassEncoderEnd(renderPassEncoder);
+		wgpuRenderPassEncoderRelease(renderPassEncoder);
+	}
 }
 
 void AnimationCulling::OnPostDraw() {
