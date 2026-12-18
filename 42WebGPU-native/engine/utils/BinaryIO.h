@@ -80,7 +80,7 @@ namespace Utils {
 
 
 		void animationToAnic(const char* out, const std::string& animationName, float length, const std::vector<AnimationTrack>& animationTracks);
-		void anicToBuffer(const char* in, std::string& animationName, float& length, std::map<std::string, AnimationTrack>& animationTracks);
+		void anicToBuffer(const char* in, std::string& animationName, float& length, std::map<std::string, AnimationTrack>& animationTracks, bool xyzw = true);
 	};
 
 	struct JsonIO {

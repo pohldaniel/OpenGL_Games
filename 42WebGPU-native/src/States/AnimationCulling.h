@@ -54,8 +54,8 @@ private:
 	Uniforms m_uniforms;
 
 	TrackBall m_trackball;
-	Shape m_sphere, m_cube, m_jem, m_cylinder, m_cone, m_torus, m_dice, m_quad;
 	AnimatedModel m_model;
+	AnimationController m_animationController;
 
 	SceneNode* m_scene;
 	Octree* m_octree;
@@ -63,7 +63,7 @@ private:
 	Matrix4f m_view;
 	std::vector<Matrix4f> m_instances;
 
-	WgpBuffer m_uniformBuffer, m_storageBuffer;
-	std::vector<WgpModel> m_wgpModels;
-	WGPUBindGroup m_bindGroup;
+	WgpBuffer m_uniformBuffer, m_skinBuffer;
+	WGPUBindGroup m_bindGroupAnimation;
+	WgpModel m_wgpModel;
 };

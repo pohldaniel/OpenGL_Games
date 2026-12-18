@@ -159,7 +159,6 @@ void ShapeCulling::update() {
 	float dx = 0.0f;
 	float dy = 0.0f;
 	bool move = false;
-	bool playerMove = false;
 
 	if (keyboard.keyDown(Keyboard::KEY_W)) {
 		direction += Vector3f(0.0f, 0.0f, 1.0f);
@@ -189,10 +188,6 @@ void ShapeCulling::update() {
 	if (keyboard.keyDown(Keyboard::KEY_E)) {
 		direction += Vector3f(0.0f, 1.0f, 0.0f);
 		move |= true;
-	}
-
-	if (keyboard.keyDown(Keyboard::KEY_C)) {
-		m_octree->setUseCulling(false);
 	}
 
 	if (mouse.buttonDown(Mouse::MouseButton::BUTTON_RIGHT)) {

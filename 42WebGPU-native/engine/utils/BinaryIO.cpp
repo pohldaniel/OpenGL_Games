@@ -504,7 +504,7 @@ void  Utils::MdlcIO::animationToAnic(const char* out, const std::string& animati
 	}
 }
 
-void Utils::MdlcIO::anicToBuffer(const char* in, std::string& animationName, float& length, std::map<std::string, AnimationTrack>& animationTracks) {
+void Utils::MdlcIO::anicToBuffer(const char* in, std::string& animationName, float& length, std::map<std::string, AnimationTrack>& animationTracks, bool xyzw) {
 	std::ifstream file(in, std::ios::binary);
 
 	char metaData[4];
@@ -542,11 +542,12 @@ void Utils::MdlcIO::anicToBuffer(const char* in, std::string& animationName, flo
 
 		file.read(metaData, sizeof(unsigned int));
 		unsigned int numKeyFrames = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
-		
+
 		newTrack.m_keyFrames.resize(numKeyFrames);
 
 		Utils::UFloat ret[4];
 		char* buffer = new char[16];
+
 
 		for (size_t j = 0; j < numKeyFrames; ++j) {
 			AnimationKeyFrame& newKeyFrame = newTrack.m_keyFrames[j];
@@ -563,21 +564,25 @@ void Utils::MdlcIO::anicToBuffer(const char* in, std::string& animationName, flo
 			}
 
 			if (newTrack.m_channelMask & CHANNEL_ROTATION) {
-				file.read(buffer, 16);		
+				file.read(buffer, 16);
 				ret[0].c[0] = buffer[0];  ret[0].c[1] = buffer[1];  ret[0].c[2] = buffer[2];  ret[0].c[3] = buffer[3];
 				ret[1].c[0] = buffer[4];  ret[1].c[1] = buffer[5];  ret[1].c[2] = buffer[6];  ret[1].c[3] = buffer[7];
 				ret[2].c[0] = buffer[8];  ret[2].c[1] = buffer[9];  ret[2].c[2] = buffer[10]; ret[2].c[3] = buffer[11];
 				ret[3].c[0] = buffer[12]; ret[3].c[1] = buffer[13]; ret[3].c[2] = buffer[14]; ret[3].c[3] = buffer[15];
-				newKeyFrame.m_rotation.set(ret[0].flt, ret[1].flt, ret[2].flt, ret[3].flt);
+				if(xyzw)
+					newKeyFrame.m_rotation.set(ret[0].flt, ret[1].flt, ret[2].flt, ret[3].flt);
+				else
+					newKeyFrame.m_rotation.set(ret[1].flt, ret[2].flt, ret[3].flt, ret[0].flt);
 			}
 
 			if (newTrack.m_channelMask & CHANNEL_SCALE) {
-				file.read(buffer, 12);			
+				file.read(buffer, 12);
 				ret[0].c[0] = buffer[0]; ret[0].c[1] = buffer[1]; ret[0].c[2] = buffer[2]; ret[0].c[3] = buffer[3];
 				ret[1].c[0] = buffer[4]; ret[1].c[1] = buffer[5]; ret[1].c[2] = buffer[6]; ret[1].c[3] = buffer[7];
 				ret[2].c[0] = buffer[8]; ret[2].c[1] = buffer[9]; ret[2].c[2] = buffer[10]; ret[2].c[3] = buffer[11];
 				newKeyFrame.m_scale.set(ret[0].flt, ret[1].flt, ret[2].flt);
-			}		
+			}
+			
 		}
 		delete[] buffer;
 	}
