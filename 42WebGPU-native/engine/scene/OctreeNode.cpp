@@ -14,9 +14,9 @@ OctreeNode::~OctreeNode() {
 	removeFromOctree();
 }
 
-void OctreeNode::OnRenderAABB() const {
+void OctreeNode::OnRenderAABB(const Vector4f& color) const {
 	const BoundingBox& boundingBox = getWorldBoundingBox();
-	WgpDebugRenderer::Get().OnBoundingBox(boundingBox.min, boundingBox.max, { 0.0f, 1.0f, 0.0f, 1.0f });
+	WgpDebugRenderer::Get().OnBoundingBox(boundingBox.min, boundingBox.max, color);
 }
 
 void OctreeNode::removeFromOctree() {
@@ -86,7 +86,7 @@ void OctreeNode::setLastFrameNumber(unsigned short lastFrameNumber) {
 	m_lastFrameNumber = lastFrameNumber; 
 }
 
-bool OctreeNode::wasInView() const {
+/*bool OctreeNode::wasInView() const {
 	return m_frameNumber ? wasInView(*m_frameNumber) : true;
 }
 
@@ -97,4 +97,15 @@ bool OctreeNode::wasInView(unsigned short frameNumber) const {
 	if (!previousFrameNumber)
 		--previousFrameNumber;
 	return m_lastFrameNumber == previousFrameNumber;
+}*/
+
+bool OctreeNode::wasInView() const {
+	return m_frameNumber ? wasInView(*m_frameNumber) : true;
+}
+
+bool OctreeNode::wasInView(unsigned short frameNumber) const {
+	if (frameNumber == 0 && m_lastFrameNumber == 0)
+		return true;
+
+	return m_lastFrameNumber == frameNumber;
 }

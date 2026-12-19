@@ -12,6 +12,7 @@
 #include <engine/Camera.h>
 #include <engine/ObjModel.h>
 
+#include <Entities/AnimatedEntity.h>
 #include <States/StateMachine.h>
 
 #include <WebGPU/WgpData.h>
@@ -47,7 +48,7 @@ private:
 	bool m_initUi = true;
 	bool m_drawUi = true;
 	bool m_overview = false;
-	bool m_debugTree = false;
+	bool m_debugTree = true;
 	bool m_useOcclusion = true;
 	bool m_useCulling = true;
 
@@ -56,16 +57,15 @@ private:
 
 	TrackBall m_trackball;
 	AnimatedModel m_model;
-	AnimationController m_animationController1, m_animationController2;
 
 	SceneNode* m_scene;
 	Octree* m_octree;
 	Frustum m_frustum;
 	Matrix4f m_view;
 	std::vector<Matrix4f> m_instances;
-	AnimationNode *node1, *node2;
+	std::vector<AnimatedEntity*> m_entities;
 
-	WgpBuffer m_uniformBuffer, m_skinBuffer1, m_skinBuffer2;
-	WGPUBindGroup m_bindGroup1, m_bindGroup2;
+	WgpBuffer m_uniformBuffer;
+	WGPUBindGroup m_bindGroup;
 	WgpModel m_wgpModel;
 };

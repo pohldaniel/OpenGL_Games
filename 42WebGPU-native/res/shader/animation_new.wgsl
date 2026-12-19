@@ -31,15 +31,20 @@ struct Uniforms {
 @group(0) @binding(0) var<uniform> uniforms: Uniforms;
 @group(0) @binding(1) var<storage, read> skin: array<mat4x4f>;
 
-fn get_world_matrix(weight : vec4f, joint : vec4u) -> mat4x4f {
-	return skin[joint.x] * weight.x + skin[joint.y] * weight.y +
-           skin[joint.z] * weight.z + skin[joint.w] * weight.w;
+const MAX_JOINTS : u32 = 96u;
+
+fn get_world_matrix(weight : vec4f, joint : vec4u, baseOffset : u32) -> mat4x4f {
+	return skin[baseOffset + joint.x] * weight.x +
+           skin[baseOffset + joint.y] * weight.y +
+           skin[baseOffset + joint.z] * weight.z +
+           skin[baseOffset + joint.w] * weight.w;
 }
 
 @vertex
-fn vs_main(in: VertexInput) -> VertexOutput {
+fn vs_main(in: VertexInput, @builtin(instance_index) instanceIdx : u32) -> VertexOutput {
 	var out: VertexOutput;
-	let world = get_world_matrix(in.weight, in.joint);  
+	let baseOffset = instanceIdx * MAX_JOINTS;
+	let world = get_world_matrix(in.weight, in.joint, baseOffset);  
 	
 	out.position = uniforms.projection * uniforms.view * world * vec4f(in.position, 1.0);
 	out.normal = in.normal;

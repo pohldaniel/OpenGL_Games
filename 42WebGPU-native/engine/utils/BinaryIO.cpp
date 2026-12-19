@@ -922,8 +922,7 @@ void Utils::Umd2IO::umd2ToBuffer(const char* path, std::array<float, 3> scale, s
 		if (boneCollisionType & 1) {
 			file.read(metaData, sizeof(float));
 			boneDescription.radius = Utils::bytesToFloatLE(metaData[0], metaData[1], metaData[2], metaData[3]);
-			if (boneDescription.radius < BONE_SIZE_THRESHOLD * 0.5f)
-				boneDescription.active = false;
+			boneDescription.active = true;
 		}
 
 		if (boneCollisionType & 2) {
@@ -940,9 +939,11 @@ void Utils::Umd2IO::umd2ToBuffer(const char* path, std::array<float, 3> scale, s
 
 			boneDescription.boundingBox.min.set(box[0].flt, box[1].flt, box[2].flt);
 			boneDescription.boundingBox.max.set(box[3].flt, box[4].flt, box[5].flt);
+
+			//std::cout << boneDescription.boundingBox.min[0] << "  " << boneDescription.boundingBox.min[1] << "  " << boneDescription.boundingBox.min[2] << std::endl;
+			//std::cout << boneDescription.boundingBox.max[0] << "  " << boneDescription.boundingBox.max[1] << "  " << boneDescription.boundingBox.max[2] << std::endl;
 			delete[] bufferBox;
-			if (boneDescription.boundingBox.getSize().length() < BONE_SIZE_THRESHOLD)
-				boneDescription.active = false;
+			boneDescription.active = true;
 		}
 	}
 

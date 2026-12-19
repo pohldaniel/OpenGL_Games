@@ -220,7 +220,6 @@ void ShapeCulling::update() {
 	m_frustum.updateVertices(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
 	m_frustum.m_frustumSATData.calculate(m_frustum);
 
-	m_octree->updateFrameNumber();
 	m_octree->updateOctree();
 }
 

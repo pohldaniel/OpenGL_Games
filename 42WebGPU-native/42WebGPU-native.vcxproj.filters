@@ -471,6 +471,9 @@
     <ClCompile Include="engine\scene\BoneNode.cpp">
       <Filter>engine\scene</Filter>
     </ClCompile>
+    <ClCompile Include="src\Entities\AnimatedEntity.cpp">
+      <Filter>Source Files\Entities</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\input\ApplicationEventListener.h">
@@ -922,6 +925,9 @@
     </ClInclude>
     <ClInclude Include="engine\scene\BoneNode.h">
       <Filter>engine\scene</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entities\AnimatedEntity.h">
+      <Filter>Source Files\Entities</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

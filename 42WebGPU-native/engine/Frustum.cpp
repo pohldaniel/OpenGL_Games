@@ -124,18 +124,16 @@ void Frustum::OnRender(const Vector4f& lineColor, const Vector4f& fillColor) con
 	debug.addLine(m_vertices[2], m_vertices[6], lCol);
 	debug.addLine(m_vertices[3], m_vertices[7], lCol);
 
-	//if (fillColor[3] > 0.0f) {
-		auto addQuad = [&](int a, int b, int c, int d) {
-			debug.addTriangle(m_vertices[a], m_vertices[b], m_vertices[c], fCol);
-			debug.addTriangle(m_vertices[a], m_vertices[c], m_vertices[d], fCol);
-		};
-		addQuad(0, 1, 2, 3);
-		addQuad(4, 7, 6, 5);
-		addQuad(1, 2, 6, 5);
-		addQuad(0, 4, 7, 3);
-		addQuad(0, 1, 5, 4);
-		addQuad(2, 3, 7, 6);
-	//}
+	auto addQuad = [&](int a, int b, int c, int d) {
+		debug.addTriangle(m_vertices[a], m_vertices[b], m_vertices[c], fCol);
+		debug.addTriangle(m_vertices[a], m_vertices[c], m_vertices[d], fCol);
+	};
+	addQuad(0, 1, 2, 3);
+	addQuad(4, 7, 6, 5);
+	addQuad(1, 2, 6, 5);
+	addQuad(0, 4, 7, 3);
+	addQuad(0, 1, 5, 4);
+	addQuad(2, 3, 7, 6);
 }
 
 bool Frustum::intersectAABBFrustum(const Vector3f& position, const Vector3f& size) {

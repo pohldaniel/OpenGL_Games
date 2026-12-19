@@ -19,6 +19,14 @@ static const size_t NUM_OCTANT_TASKS = 9;
 static const unsigned LAYERMASK_ALL = 0xffffffff;
 static const float OCCLUSION_QUERY_INTERVAL = 0.133333f;
 
+enum OctreeDebugFlags : unsigned int {
+    OCTREE_DEBUG_NONE = 0,
+    OCTREE_DEBUG_NODES = 1 << 0,
+    OCTREE_DEBUG_OCTANTS = 1 << 1,
+    OCTREE_DEBUG_LEAF_ONLY = 1 << 2,
+    OCTREE_DEBUG_VISIBILITY = 1 << 3
+};
+
 enum OctantVisibility {
     VIS_OUTSIDE_FRUSTUM = 0,
     VIS_OCCLUDED,
@@ -37,7 +45,7 @@ public:
     ~Octant();
 
     void Initialize(Octant* parent, const BoundingBox& boundingBox, unsigned char level, unsigned char childIndex);
-    void OnRenderAABB(const Vector4f& color = { 1.0f, 0.0f, 0.0f, 1.0f });
+    void OnRenderAABB(const Vector4f& color = { 1.0f, 0.0f, 0.0f, 1.0f }) const;
 
     const BoundingBox& getCullingBox() const;
     const std::vector<OctreeNode*>& getOctreeNodes() const;
@@ -120,6 +128,7 @@ public:
     ~Octree();
 
     void OnRenderAABB(const Vector4f& color = { 1.0f, 0.0f, 0.0f, 1.0f });
+    void OnDebug(unsigned int flags = OCTREE_DEBUG_NODES | OCTREE_DEBUG_OCTANTS) const;
 
     void update();
     void finishUpdate();

@@ -42,7 +42,7 @@ void Octant::Initialize(Octant* parent, const BoundingBox& boundingBox, unsigned
     m_numOccluders = 0;
 }
 
-void Octant::OnRenderAABB(const Vector4f& color) {
+void Octant::OnRenderAABB(const Vector4f& color) const {
     if (!m_drawDebug)
         return;
 
@@ -301,6 +301,8 @@ void Octree::checkReinsertWork(Task* task, unsigned threadIndex) {
 }
 
 void Octree::updateOctree() {
+    updateFrameNumber();
+
     m_rootLevelOctants.clear();
     m_opaqueBatches.clear();
     m_occlusionQueries.clear();
@@ -541,6 +543,54 @@ void Octree::OnRenderAABB(const Vector4f& color) {
         for (size_t i = 0; i < NUM_OCTANTS; ++i) {
             if (Octant* child = current->getChild(i)) {
                 stack.push_back(child);
+            }
+        }
+    }
+}
+
+void Octree::OnDebug(unsigned int flags) const {
+    if (flags == OCTREE_DEBUG_NONE)
+        return;
+
+    if (flags & OCTREE_DEBUG_NODES) {
+        for (const Batch& batch : m_opaqueBatches.m_batches) {
+            if (batch.octreeNode) {
+                batch.octreeNode->OnRenderAABB({ 0.0f, 1.0f, 0.0f, 1.0f });
+            }
+        }
+    }
+
+    if (flags & (OCTREE_DEBUG_OCTANTS | OCTREE_DEBUG_VISIBILITY)) {
+        std::vector<const Octant*> stack = { &m_root };
+        while (!stack.empty()) {
+            const Octant* octant = stack.back();
+            stack.pop_back();
+
+            bool isLeafWithNodes = !octant->getOctreeNodes().empty();
+            bool shouldDraw = (flags & OCTREE_DEBUG_LEAF_ONLY) ? isLeafWithNodes : (octant != &m_root);
+
+            if (shouldDraw) {
+                if (flags & OCTREE_DEBUG_VISIBILITY) {
+                    Vector4f col = { 0.0f, 1.0f, 0.0f, 1.0f };
+                    if (octant->getVisibility() == VIS_OCCLUDED)
+                        col = { 1.0f, 0.0f, 0.0f, 1.0f };
+                    else if (octant->getVisibility() == VIS_OCCLUDED_UNKNOWN)
+                        col = { 1.0f, 0.5f, 0.0f, 1.0f };
+                    else if (octant->getVisibility() == VIS_VISIBLE_UNKNOWN)
+                        col = { 1.0f, 1.0f, 0.0f, 1.0f };
+                    else if (octant->getVisibility() == VIS_OUTSIDE_FRUSTUM)
+                        col = { 0.4f, 0.4f, 0.4f, 1.0f };
+
+                    octant->OnRenderAABB(col);
+                }else if (octant->getVisibility() >= VIS_VISIBLE_UNKNOWN) {
+                    octant->OnRenderAABB({ 1.0f, 0.0f, 0.0f, 1.0f });
+                }
+            }
+
+            for (size_t i = 0; i < NUM_OCTANTS; ++i) {
+                if (const Octant* child = octant->getChild(i)) {
+                    stack.push_back(child);
+                }
             }
         }
     }

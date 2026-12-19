@@ -29,14 +29,16 @@ public:
 
 protected:
 
+	const BoundingBox& getWorldBoundingBox() const override;
 	const BoundingBox& getLocalBoundingBox() const;
+	virtual void OnAnimationUpdate(const float dt);
+	bool m_updateSilent;
 
 private:
 
 	void OnTransformChanged() override;
 	void OnBoundingBoxChanged() override;
 	void OnAnimationOrderChanged();
-	void OnAnimationChanged();
 	void updateWorldBoundingBox() const;
 
 	void updateAnimation(float dt);
@@ -51,8 +53,7 @@ private:
 	mutable bool m_skinningDirty;
 	bool m_animationOrderDirty;
 	unsigned short m_numBones;
-	bool m_updateSilent;
-
+	
 	BoneNode* m_rootBone;
 	BoneNode** m_bones;
 	Matrix4f* m_skinMatrices;

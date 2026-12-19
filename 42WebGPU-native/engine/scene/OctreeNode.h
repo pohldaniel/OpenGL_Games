@@ -15,12 +15,12 @@ public:
 	OctreeNode();
 	~OctreeNode();
 
-	void OnRenderAABB() const override;
+	void OnRenderAABB(const Vector4f& color = { 0.0f, 1.0f, 0.0f, 1.0f }) const;
 	virtual void OnOctreeSet(Octree* octree); 
 	void removeFromOctree(); 
 	void OnTransformChanged() override;
 
-	const BoundingBox& getWorldBoundingBox() const;
+	virtual const BoundingBox& getWorldBoundingBox() const;
 	virtual const BoundingBox& getLocalBoundingBox() const = 0;
 
 	Octant* getOctant() const;
@@ -44,10 +44,10 @@ protected:
 	Octree* m_octree = nullptr;
 	Octant* m_octant = nullptr;
 	mutable bool m_reinsertQueued = false;
+	mutable bool m_worldBoundingBoxDirty = true;
 
 private:
 
-	mutable bool m_worldBoundingBoxDirty = true;
 	unsigned short m_lastFrameNumber = 0;
 	int m_sortKey = 0;
 	bool m_occluder = false;

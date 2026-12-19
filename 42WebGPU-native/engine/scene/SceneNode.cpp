@@ -66,9 +66,3 @@ const Quaternion& SceneNode::getWorldOrientation(bool update) const {
 		WorldOrientation = Quaternion(getWorldTransformation().getRotation());
 	return WorldOrientation;
 }
-
-void SceneNode::OnRenderAABB() const {
-	for (const auto& child : getChildren()) {
-		static_cast<SceneNode*>(child.get())->OnRenderAABB();
-	}
-}

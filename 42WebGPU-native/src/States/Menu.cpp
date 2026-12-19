@@ -38,6 +38,7 @@
 #include <States/WaterSimulation.h>
 #include <States/VolumetricTexture.h>
 #include <States/ShapeCulling.h>
+#include <States/AnimationCulling.h>
 
 #include "Menu.h"
 #include "Application.h"
@@ -654,6 +655,23 @@ Menu::Menu(StateMachine& machine) : State(machine, States::MENU) {
 
 	label = button->addChild<Label>(m_characterSet);
 	label->setText("Shape Culling");
+	label->setColor(Vector4f(1.0f, 1.0f, 1.0f, 1.0f));
+	label->setPadding(0.0f, paddingBottom);
+
+	button = surface->addChild<Button>();
+	button->setColor(Vector4f(1.0f, 0.0f, 0.0f, 1.0f));
+	button->setOutlineColor(Vector4f(1.0f, 1.0f, 0.0f, 1.0f));
+	button->setOutlineThickness(5.0f);
+	button->setPadding(5.0f, 5.0f);
+	button->setOnClick([&]() {
+		uiShutDown();
+		wgpCleanState();
+		m_isRunning = false;
+		m_machine.addStateAtBottom(new AnimationCulling(m_machine));
+	});
+
+	label = button->addChild<Label>(m_characterSet);
+	label->setText("Animation Culling");
 	label->setColor(Vector4f(1.0f, 1.0f, 1.0f, 1.0f));
 	label->setPadding(0.0f, paddingBottom);
 

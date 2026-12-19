@@ -39,6 +39,7 @@ void AnimationNode::OnOctreeSet(Octree* octree) {
 void AnimationNode::OnBoundingBoxChanged() {
 	OctreeNode::OnBoundingBoxChanged();
 	m_boneBoundingBoxDirty = true;
+	m_worldBoundingBoxDirty = true;
 }
 
 void AnimationNode::OnTransformChanged() {
@@ -51,17 +52,11 @@ void AnimationNode::OnAnimationOrderChanged() {
 	m_animationOrderDirty = true;
 }
 
-void AnimationNode::OnAnimationChanged() {
-	m_animationDirty = true;
-	if (m_octree && m_octant && !m_reinsertQueued)
-		m_octree->queueUpdate(this);
-}
-
 void AnimationNode::updateWorldBoundingBox() const {
 	if (boneDescriptions.size()) {
 		if (m_boneBoundingBoxDirty) {
 			BoundingBox tempBox;
-
+		
 			for (size_t i = 0; i < boneDescriptions.size(); ++i) {
 				if (boneDescriptions[i].active)
 					tempBox.merge(boneDescriptions[i].boundingBox.transformed(m_bones[i]->getWorldTransformation()));
@@ -70,6 +65,7 @@ void AnimationNode::updateWorldBoundingBox() const {
 			m_worldBoundingBox = tempBox;
 			m_boneBoundingBox = tempBox.transformed(Matrix4f::Inverse(getWorldTransformation()));
 			m_boneBoundingBoxDirty = false;
+
 		}else {
 			m_worldBoundingBox = m_boneBoundingBox.transformed(getWorldTransformation());
 		}
@@ -78,15 +74,31 @@ void AnimationNode::updateWorldBoundingBox() const {
 	}
 }
 
+const BoundingBox& AnimationNode::getWorldBoundingBox() const {
+	if (m_worldBoundingBoxDirty) {
+		updateWorldBoundingBox();
+		m_worldBoundingBoxDirty = false;
+	}
+	return m_worldBoundingBox;
+}
+
 const BoundingBox& AnimationNode::getLocalBoundingBox() const {
 	return animatedModel.getBoundingBox();
 }
 
+void AnimationNode::OnAnimationUpdate(const float dt) {
+
+}
+
 void AnimationNode::cleanup() {
 	if (m_bones) {
+		for (size_t i = 0; i < m_numBones; ++i) {
+			delete m_bones[i];
+		}
 		delete[] m_bones;
 		m_bones = nullptr;
 	}
+
 	if (m_skinMatrices) {
 		delete[] m_skinMatrices;
 		m_skinMatrices = nullptr;
@@ -129,16 +141,12 @@ void AnimationNode::createBones() {
 }
 
 void AnimationNode::update(const float dt) {
-	if (m_frameNumber && wasInView(*m_frameNumber) || m_updateSilent) {
-		OnAnimationChanged();
-		if (m_animationDirty) {
-			updateAnimation(dt);
-			OnBoundingBoxChanged();
-			updateWorldBoundingBox();
-			m_skinningDirty = true;
-		}
-		if (m_skinningDirty)
-			updateSkinning();
+	if ((m_frameNumber && wasInView(*m_frameNumber)) || m_updateSilent) {
+		OnAnimationUpdate(dt);
+		
+		updateAnimation(dt);
+		OnBoundingBoxChanged();
+		updateSkinning();
 	}
 }
 
