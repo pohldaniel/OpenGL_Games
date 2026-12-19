@@ -11,6 +11,7 @@ public:
 	~CollisionNode();
 
 	const Matrix4f& getWorldTransformation() const override;
+	void syncFromPhysics();
 
 	using SceneNode::addChild;
 	void addChild(CollisionNode* node);

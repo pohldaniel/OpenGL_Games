@@ -56,7 +56,7 @@ Cubes::Cubes(StateMachine& machine) : State(machine, States::CUBES) {
 	
 	m_scene = new SceneNode();
 	m_scene->setOnChildAdded([this](Node* newNode) {
-		if (auto* sceneNode = dynamic_cast<SceneNode*>(newNode)) {
+		if (auto* sceneNode = dynamic_cast<CollisionNode*>(newNode)) {
 			m_children.push_back(sceneNode);
 		}
 	});
@@ -70,7 +70,7 @@ Cubes::Cubes(StateMachine& machine) : State(machine, States::CUBES) {
 	});
 
 	btCollisionObject* body = Physics::AddStaticObject(Physics::BtTransform(btVector3(0.0f, -50.0f, 0.0f)), new btBoxShape(btVector3(50.0f, 50.0f, 50.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CUBE, nullptr);
-	SceneNode* node = m_scene->addChild<SceneNode>();
+	CollisionNode* node = m_scene->addChild<CollisionNode>(body);
 	node->setScale(250.0f * 2.0f, 250.0f * 2.0f, 250.0f * 2.0f);
 	node->setPosition(0.0f, -50.0f, 0.0f);
 
@@ -197,6 +197,7 @@ void Cubes::update() {
 	int counter = 0;
 	bool first = true;
 	for (const auto& child : m_children) {
+		child->syncFromPhysics();
 		GPUInstanceData data;
 		data.modelMatrix = child->getWorldTransformation();
 		data.color = first ? Vector4f(161.0f / 256.0f, 155.0f / 256.0f, 114.0f / 256.0f, 1.0f) : colors[counter];

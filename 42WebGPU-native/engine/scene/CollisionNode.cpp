@@ -17,24 +17,23 @@ btCollisionObject* CollisionNode::getCollisionObject() const {
 }
 
 const Matrix4f& CollisionNode::getWorldTransformation() const {
+    return SceneNode::getWorldTransformation();
+}
 
+void CollisionNode::syncFromPhysics() {
     const btRigidBody* body = btRigidBody::upcast(m_collisionObject);
-
     btTransform transform;
     if (body && body->getMotionState()) {
         body->getMotionState()->getWorldTransform(transform);
     }else {
         transform = m_collisionObject->getWorldTransform();
     }
-    auto* ref = const_cast<CollisionNode*>(this);
 
-    btVector3 pos = transform.getOrigin();
-    ref->setPosition(pos.x(), pos.y(), pos.z());
+    const btVector3& pos = transform.getOrigin();
+    setPosition(pos.x(), pos.y(), pos.z());
 
-    btQuaternion quat = transform.getRotation();
-    ref->setOrientation(quat.x(), quat.y(), quat.z(), quat.w());
-
-    return SceneNode::getWorldTransformation();
+    const btQuaternion& quat = transform.getRotation();
+    setOrientation(quat.x(), quat.y(), quat.z(), quat.w());
 }
 
 void CollisionNode::setActive(bool active) {

@@ -6,7 +6,7 @@
 #include <engine/animation/AnimationController.h>
 #include <engine/animation/AnimatedModel.h>
 #include <engine/animation/Animation.h>
-#include <engine/scene/SceneNode.h>
+#include <engine/scene/CollisionNode.h>
 #include <engine/shape/Shape.h>
 #include <engine/AssimpModel.h>
 #include <engine/TrackBall.h>
@@ -79,5 +79,5 @@ private:
 	WgpBuffer m_uniformBuffer, m_storageBuffer;
 	WgpModel m_wgpCube;
 
-	std::vector<SceneNode*> m_children;
+	std::vector<CollisionNode*> m_children;
 };
