@@ -62,7 +62,6 @@ private:
 	Octree* m_octree;
 	Frustum m_frustum;
 	Matrix4f m_view;
-	std::vector<Matrix4f> m_instances;
 	std::vector<AnimatedEntity*> m_entities;
 
 	WgpBuffer m_uniformBuffer;

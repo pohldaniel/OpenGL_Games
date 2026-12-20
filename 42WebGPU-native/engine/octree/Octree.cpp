@@ -471,11 +471,10 @@ void Octree::collectOctants(Octant* octant, ThreadOctantResult& result, unsigned
         if (octant->hasOccluders()) {
             octant->setVisibility(VIS_VISIBLE, false);
         }else {
-            if (octant->getVisibility() == VIS_OUTSIDE_FRUSTUM)
-                octant->setVisibility(VIS_VISIBLE_UNKNOWN, false);
-
             switch (octant->getVisibility()) {
-
+            case VIS_OUTSIDE_FRUSTUM:
+                octant->setVisibility(VIS_VISIBLE_UNKNOWN, false);
+                [[fallthrough]];
             case VIS_OCCLUDED:
                 addOcclusionQuery(octant, result, planeMask);
                 return;
@@ -874,15 +873,13 @@ void Octree::ThreadOctantResult::Clear() {
     occlusionQueries.clear();
 }
 
-void Octree::initOcclusion(WGPUDevice device, uint32_t width, uint32_t height, WGPUTextureFormat depthFormat) {
+void Octree::initOcclusion(uint32_t width, uint32_t height, WGPUTextureFormat depthFormat) {
     m_wgpOccluderDepth.createEmpty(width, height, 1u, WGPUTextureUsage_TextureBinding | WGPUTextureUsage_RenderAttachment, depthFormat);
-    m_wgpOcclusionCulling.init(device, depthFormat);
+    m_wgpOcclusionCulling.init(depthFormat);
 }
 
 void Octree::resizeOcclusion(uint32_t width, uint32_t height) {
-    if (width > 0 && height > 0) {
-        m_wgpOccluderDepth.resize(width, height);
-    }
+    m_wgpOccluderDepth.resize(width, height);
 }
 
 void Octree::encodeOcclusionQueries(WGPUCommandEncoder commandEncoder, WGPUQueue queue, const float* viewProjection) {

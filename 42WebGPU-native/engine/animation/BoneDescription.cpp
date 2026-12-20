@@ -5,8 +5,8 @@ BoneDescription::BoneDescription() :
 	initialRotation(Quaternion::IDENTITY),
 	initialScale(Vector3f::ONE),
 	offsetMatrix(Matrix4f::IDENTITY),
-	radius(0.0f),
 	parentIndex(0),
+	radius(0.0f),
 	active(true) {
 }
 

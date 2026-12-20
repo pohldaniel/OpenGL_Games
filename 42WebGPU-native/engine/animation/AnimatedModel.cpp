@@ -12,15 +12,21 @@
 #include "Bone.h"
 #include "AnimatedModel.h"
 
+const float WEIGHT_THRESHOLD = 0.15f;
+
 Animatable::Animatable(): m_hasAnimationController(false){
 
+}
+
+void Animatable::setHasAnimationController(bool hasAnimationController) {
+	m_hasAnimationController = hasAnimationController;
 }
 
 bool AnimatedModel::CompareAnimationStates(const std::shared_ptr<AnimationState>& lhs, const std::shared_ptr<AnimationState>& rhs) {
 	return lhs->getBlendLayer() < rhs->getBlendLayer();
 }
 
-AnimatedModel::AnimatedModel() : Animatable(){
+AnimatedModel::AnimatedModel() : Animatable() {
 	m_hasTextureCoords = false;
 	m_hasNormals = false;
 	m_hasTangents = false;
@@ -71,10 +77,6 @@ void AnimatedModel::applyBindPose(bool onTransformChanged) {
 	for (std::vector<Mesh*>::iterator mesh = m_meshes.begin(); mesh != m_meshes.end(); mesh++) {
 		static_cast<AnimatedMesh*>(*mesh)->applyBindPose(onTransformChanged);
 	}
-}
-
-void AnimatedModel::setHasAnimationController(bool hasAnimationController) {
-	m_hasAnimationController = hasAnimationController;
 }
 
 const Quaternion& AnimatedModel::getOrientation() const {
@@ -208,6 +210,7 @@ void AnimatedModel::loadModelAssimp(const std::string& path, short addVirtualRoo
 			if (reverseBoneList) {
 				for (int boneIndex = aiMesh->mNumBones - 1; boneIndex >= 0; boneIndex--) {
 					BoneDescription& boneDescription = mesh->m_boneDescriptions[(aiMesh->mNumBones - 1) - boneIndex];
+					boneDescription.active = false;
 
 					aiBone* bone = aiMesh->mBones[boneIndex];
 					const std::string boneName = bone->mName.C_Str();
@@ -223,11 +226,26 @@ void AnimatedModel::loadModelAssimp(const std::string& path, short addVirtualRoo
 					for (unsigned int weightIndex = 0; weightIndex < bone->mNumWeights; weightIndex++) {
 						aiVertexWeight w = bone->mWeights[weightIndex];
 						pq.push(WeightData(w.mVertexId, w.mWeight, (aiMesh->mNumBones - 1) - boneIndex));
+
+						if (w.mWeight >= WEIGHT_THRESHOLD) {
+							const aiVector3D& v = aiMesh->mVertices[w.mVertexId];
+							Vector3f localPos = boneDescription.offsetMatrix * Vector3f(v.x, v.y, v.z);
+
+							if (!boneDescription.active) {
+								boneDescription.boundingBox.min = localPos;
+								boneDescription.boundingBox.max = localPos;
+								boneDescription.active = true;
+							}else {
+								boneDescription.boundingBox.merge(localPos);
+							}
+						}
 					}
+					boneDescription.active = true;
 				}
 			}else {
 				for (unsigned int boneIndex = 0; boneIndex < aiMesh->mNumBones; boneIndex++) {
 					BoneDescription& boneDescription = mesh->m_boneDescriptions[boneIndex];
+					boneDescription.active = false;
 
 					aiBone* bone = aiMesh->mBones[boneIndex];
 					const std::string boneName = bone->mName.C_Str();
@@ -242,7 +260,22 @@ void AnimatedModel::loadModelAssimp(const std::string& path, short addVirtualRoo
 					for (unsigned int weightIndex = 0; weightIndex < bone->mNumWeights; weightIndex++) {
 						aiVertexWeight w = bone->mWeights[weightIndex];
 						pq.push(WeightData(w.mVertexId, w.mWeight, boneIndex));
+
+
+						if (w.mWeight >= WEIGHT_THRESHOLD) {
+							const aiVector3D& v = aiMesh->mVertices[w.mVertexId];
+							Vector3f localPos = boneDescription.offsetMatrix * Vector3f(v.x, v.y, v.z);
+
+							if (!boneDescription.active) {
+								boneDescription.boundingBox.min = localPos;
+								boneDescription.boundingBox.max = localPos;
+								boneDescription.active = true;
+							}else {
+								boneDescription.boundingBox.merge(localPos);
+							}
+						}
 					}
+					boneDescription.active = true;
 				}
 			}
 

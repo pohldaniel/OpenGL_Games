@@ -1,4 +1,3 @@
-#include <iostream>
 #include "Player.h"
 
 Player::Player(btCollisionObject* collisionObject, AnimatedModel& model) : CollisionNode(collisionObject), model(model){

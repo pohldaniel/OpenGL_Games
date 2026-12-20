@@ -132,12 +132,6 @@ bool AnimationController::play(const std::string& name, bool looped, float fadeI
 	return true;
 }
 
-void AnimationController::setAnimatable(Animatable* animatable) {
-	m_animatable = animatable;
-	if(m_animatable)
-		m_animatable->m_hasAnimationController = true;
-}
-
 AnimationState* AnimationController::addAnimationStateFront(const Animation& animation, float fadeTime, float targetWeight, bool invertWeight, float weightOffset, float fadeTimeOffset) {
 	
 	AnimationControl newControl;
@@ -192,6 +186,12 @@ void AnimationController::findAnimation(const std::string& name, unsigned& index
 			break;
 		}
 	}
+}
+
+void AnimationController::setAnimatable(Animatable* animatable) {
+	m_animatable = animatable;
+	if (m_animatable)
+		m_animatable->m_hasAnimationController = true;
 }
 
 Animatable* AnimationController::getAnimatable() {

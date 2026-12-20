@@ -1,6 +1,5 @@
 #pragma once
 
-#include <functional>
 #include "Animation.h"
 
 class StateBone {
@@ -79,9 +78,7 @@ private:
 	StateBone* m_startBone;
 	float m_stateTime;
 	unsigned char m_blendLayer;
-
 	bool m_looped;
 	float m_blendWeight;
-
 	AnimationBlendMode m_animationBlendMode;
 };

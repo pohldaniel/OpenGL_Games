@@ -1,7 +1,8 @@
+#pragma once
 #include <vector>
 #include <array>
 #include <cstdint>
-#include "WgpContext.h"
+#include <webgpu.h>
 
 class WgpOcclusionCulling {
 public:
@@ -27,7 +28,7 @@ public:
         uint32_t generation = 0;
     };
 
-    void init(WGPUDevice device, WGPUTextureFormat depthFormat);
+    void init(WGPUTextureFormat depthFormat);
     void shutdown();
     void OnPostDraw();
 
@@ -46,7 +47,6 @@ public:
 
 private:
 
-    WGPUDevice m_device = nullptr;
     WGPUQuerySet m_querySet = nullptr;
     WGPUBuffer m_resolveBuffer = nullptr;
 

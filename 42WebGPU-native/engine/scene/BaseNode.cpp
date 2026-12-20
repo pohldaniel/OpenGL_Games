@@ -39,7 +39,7 @@ void BaseNode::OnTransformChanged() {
 	m_isDirty = true;
 }
 
-void BaseNode::setScale(const float sx, const float sy, const float sz) {
+void BaseNode::setScale(float sx, float sy, float sz) {
 	Object::setScale(sx, sy, sz);
 	OnTransformChanged();
 }
@@ -49,12 +49,12 @@ void BaseNode::setScale(const Vector3f& scale) {
 	OnTransformChanged();
 }
 
-void BaseNode::setScale(const float s) {
+void BaseNode::setScale(float s) {
 	Object::setScale(s);
 	OnTransformChanged();
 }
 
-void BaseNode::setPosition(const float x, const float y, const float z) {
+void BaseNode::setPosition(float x, float y, float z) {
 	Object::setPosition(x, y, z);
 	OnTransformChanged();
 }
@@ -69,7 +69,7 @@ void BaseNode::setOrientation(const Vector3f& axis, float degrees) {
 	OnTransformChanged();
 }
 
-void BaseNode::setOrientation(const float degreesX, const float degreesY, const float degreesZ) {
+void BaseNode::setOrientation(float degreesX, float degreesY, float degreesZ) {
 	Object::setOrientation(degreesX, degreesY, degreesZ);
 	OnTransformChanged();
 }
@@ -84,7 +84,7 @@ void BaseNode::setOrientation(const Quaternion& orientation) {
 	OnTransformChanged();
 }
 
-void BaseNode::setOrientation(const float x, const float y, const float z, const float w) {
+void BaseNode::setOrientation(float x, float y, float z, float w) {
 	Object::setOrientation(x, y, z, w);
 	OnTransformChanged();
 }
@@ -94,7 +94,7 @@ void BaseNode::translate(const Vector3f& trans) {
 	OnTransformChanged();
 }
 
-void BaseNode::translate(const float dx, const float dy, const float dz) {
+void BaseNode::translate(float dx, float dy, float dz) {
 	Object::translate(dx, dy, dz);
 	OnTransformChanged();
 }
@@ -104,7 +104,7 @@ void BaseNode::translateRelative(const Vector3f& trans) {
 	OnTransformChanged();
 }
 
-void BaseNode::translateRelative(const float dx, const float dy, const float dz) {
+void BaseNode::translateRelative(float dx, float dy, float dz) {
 	Object::translateRelative(dx, dy, dz);
 	OnTransformChanged();
 }
@@ -114,17 +114,17 @@ void BaseNode::scale(const Vector3f& scale) {
 	OnTransformChanged();
 }
 
-void BaseNode::scale(const float sx, const float sy, const float sz) {
+void BaseNode::scale(float sx, float sy, float sz) {
 	Object::scale(sx, sy, sz);
 	OnTransformChanged();
 }
 
-void BaseNode::scale(const float s) {
+void BaseNode::scale(float s) {
 	Object::scale(s);
 	OnTransformChanged();
 }
 
-void BaseNode::rotate(const float pitch, const float yaw, const float roll) {
+void BaseNode::rotate(float pitch, float yaw, float roll) {
 	Object::rotate(pitch, yaw, roll);
 	OnTransformChanged();
 }
@@ -144,7 +144,7 @@ void BaseNode::rotate(const Quaternion& orientation) {
 	OnTransformChanged();
 }
 
-void BaseNode::rotate(const float x, const float y, const float z, const float w) {
+void BaseNode::rotate(float x, float y, float z, float w) {
 	Object::rotate(x, y, z, w);
 	OnTransformChanged();
 }

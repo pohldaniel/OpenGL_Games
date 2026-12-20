@@ -453,9 +453,6 @@
     <ClCompile Include="engine\Frustum.cpp">
       <Filter>engine</Filter>
     </ClCompile>
-    <ClCompile Include="engine\WorkQueue.cpp">
-      <Filter>engine</Filter>
-    </ClCompile>
     <ClCompile Include="engine\octree\Batch.cpp">
       <Filter>engine\octree</Filter>
     </ClCompile>
@@ -473,6 +470,9 @@
     </ClCompile>
     <ClCompile Include="src\Entities\AnimatedEntity.cpp">
       <Filter>Source Files\Entities</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\thread\WorkQueue.cpp">
+      <Filter>engine\thread</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -908,9 +908,6 @@
     <ClInclude Include="engine\Frustum.h">
       <Filter>engine</Filter>
     </ClInclude>
-    <ClInclude Include="engine\WorkQueue.h">
-      <Filter>engine</Filter>
-    </ClInclude>
     <ClInclude Include="engine\octree\Batch.h">
       <Filter>engine\octree</Filter>
     </ClInclude>
@@ -928,6 +925,9 @@
     </ClInclude>
     <ClInclude Include="src\Entities\AnimatedEntity.h">
       <Filter>Source Files\Entities</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\thread\WorkQueue.h">
+      <Filter>engine\thread</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

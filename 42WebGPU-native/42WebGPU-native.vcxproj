@@ -227,6 +227,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="engine\sound\SoundEffect.cpp" />
     <ClCompile Include="engine\thread\LoadingManager.cpp" />
     <ClCompile Include="engine\thread\Thread.cpp" />
+    <ClCompile Include="engine\thread\WorkQueue.cpp" />
     <ClCompile Include="engine\Timer.cpp" />
     <ClCompile Include="engine\ui\Button.cpp" />
     <ClCompile Include="engine\ui\Canvas.cpp" />
@@ -242,7 +243,6 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="engine\video\VideoDecoder.cpp" />
     <ClCompile Include="engine\video\VulkanDecoder.cpp" />
     <ClCompile Include="engine\video\YUVDecoder.cpp" />
-    <ClCompile Include="engine\WorkQueue.cpp" />
     <ClCompile Include="Nuklear\NkCalculator.cpp" />
     <ClCompile Include="Nuklear\NkContext.cpp" />
     <ClCompile Include="Nuklear\NkJoystick.cpp" />
@@ -385,6 +385,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="engine\thread\LoadingManager.h" />
     <ClInclude Include="engine\thread\Thread.h" />
     <ClInclude Include="engine\thread\ThreadPool.h" />
+    <ClInclude Include="engine\thread\WorkQueue.h" />
     <ClInclude Include="engine\Timer.h" />
     <ClInclude Include="engine\TrackBall.h" />
     <ClInclude Include="engine\Transform.h" />
@@ -404,7 +405,6 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="engine\video\VideoDecoder.h" />
     <ClInclude Include="engine\video\VulkanDecoder.h" />
     <ClInclude Include="engine\video\YUVDecoder.h" />
-    <ClInclude Include="engine\WorkQueue.h" />
     <ClInclude Include="Nuklear\NkCalculator.h" />
     <ClInclude Include="Nuklear\NkContext.h" />
     <ClInclude Include="Nuklear\NkJoystick.h" />

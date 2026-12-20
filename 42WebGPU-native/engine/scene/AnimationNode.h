@@ -30,7 +30,7 @@ public:
 protected:
 
 	const BoundingBox& getWorldBoundingBox() const override;
-	const BoundingBox& getLocalBoundingBox() const;
+	const BoundingBox& getLocalBoundingBox() const override;
 	virtual void OnAnimationUpdate(const float dt);
 	bool m_updateSilent;
 

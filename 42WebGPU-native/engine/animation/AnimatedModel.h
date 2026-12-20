@@ -24,6 +24,7 @@ struct Animatable {
 	virtual AnimationState* addAnimationStateFront(const Animation& animation) = 0;
 	virtual AnimationState* findAnimationState(const std::string& name) const = 0;
 	virtual void removeAnimationState(const AnimationState* state) = 0;
+	void setHasAnimationController(bool hasAnimationController);
 
 protected:
 	bool m_hasAnimationController;
@@ -68,7 +69,6 @@ public:
 	void setScale(float sx, float sy, float sz);
 	void setOrientation(float pitch, float yaw, float roll);
 	void setOrientation(Quaternion orientation);
-	void setHasAnimationController(bool hasAnimationController);
 
 	const Quaternion& getOrientation() const;
 

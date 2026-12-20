@@ -14,7 +14,6 @@ struct BoneDescription {
 	Matrix4f offsetMatrix;
 	int parentIndex;
 	float radius;
-
 	bool active;
 	BoundingBox boundingBox;
 };

@@ -36,6 +36,7 @@ AnimationState::~AnimationState() {
 }
 
 void AnimationState::setStartBone(StateBone* startBone) {
+
 	if (!startBone)
 		startBone = m_startBone;
 
@@ -57,8 +58,7 @@ void AnimationState::setStartBone(StateBone* startBone) {
 		const std::string& name = it->second.m_name;
 		if (name == m_startBone->getName()) {
 			stateTrack.m_bone = m_startBone;
-		}
-		else {
+		}else {
 			stateTrack.m_bone = m_startBone->findChild(name, true);
 		}
 

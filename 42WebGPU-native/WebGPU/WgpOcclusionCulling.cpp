@@ -1,5 +1,6 @@
 #include <cstring>
 #include <algorithm>
+#include "WgpContext.h"
 #include "WgpOcclusionCulling.h"
 
 static const char* OCCLUSION_SHADER_WGSL = R"(
@@ -24,25 +25,23 @@ static void OnBufferMapped(WGPUMapAsyncStatus status, WGPUStringView message, vo
     }
 }
 
-void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat) {
-    m_device = device;
-
+void WgpOcclusionCulling::init(WGPUTextureFormat depthFormat) {
     // 1. QuerySet & Resolve-Buffer (8 Bytes uint64_t pro Query)
     WGPUQuerySetDescriptor queryDesc{};
     queryDesc.type = WGPUQueryType_Occlusion;
     queryDesc.count = MAX_QUERIES;
-    m_querySet = wgpuDeviceCreateQuerySet(m_device, &queryDesc);
+    m_querySet = wgpuDeviceCreateQuerySet(wgpContext.device, &queryDesc);
 
     WGPUBufferDescriptor resolveDesc{};
     resolveDesc.size = MAX_QUERIES * sizeof(uint64_t);
     resolveDesc.usage = WGPUBufferUsage_QueryResolve | WGPUBufferUsage_CopySrc;
-    m_resolveBuffer = wgpuDeviceCreateBuffer(m_device, &resolveDesc);
+    m_resolveBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &resolveDesc);
 
     for (uint32_t i = 0; i < NUM_STAGING_FRAMES; ++i) {
         WGPUBufferDescriptor readDesc{};
         readDesc.size = MAX_QUERIES * sizeof(uint64_t);
         readDesc.usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_MapRead;
-        m_slots[i].readBuffer = wgpuDeviceCreateBuffer(m_device, &readDesc);
+        m_slots[i].readBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &readDesc);
     }
 
     // 2. Unit-Cube Geometrie (8 Vertices, 36 Indizes)
@@ -63,7 +62,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     vbDesc.size = sizeof(cubeVertices);
     vbDesc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
     vbDesc.mappedAtCreation = true;
-    m_cubeVertexBuffer = wgpuDeviceCreateBuffer(m_device, &vbDesc);
+    m_cubeVertexBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &vbDesc);
     std::memcpy(wgpuBufferGetMappedRange(m_cubeVertexBuffer, 0, sizeof(cubeVertices)), cubeVertices, sizeof(cubeVertices));
     wgpuBufferUnmap(m_cubeVertexBuffer);
 
@@ -71,7 +70,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     ibDesc.size = sizeof(cubeIndices);
     ibDesc.usage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst;
     ibDesc.mappedAtCreation = true;
-    m_cubeIndexBuffer = wgpuDeviceCreateBuffer(m_device, &ibDesc);
+    m_cubeIndexBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &ibDesc);
     std::memcpy(wgpuBufferGetMappedRange(m_cubeIndexBuffer, 0, sizeof(cubeIndices)), cubeIndices, sizeof(cubeIndices));
     wgpuBufferUnmap(m_cubeIndexBuffer);
 
@@ -79,12 +78,12 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     WGPUBufferDescriptor ubDesc{};
     ubDesc.size = sizeof(float) * 16;
     ubDesc.usage = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
-    m_uniformBuffer = wgpuDeviceCreateBuffer(m_device, &ubDesc);
+    m_uniformBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &ubDesc);
 
     WGPUBufferDescriptor sbDesc{};
     sbDesc.size = MAX_QUERIES * sizeof(float) * 16;
     sbDesc.usage = WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst;
-    m_instanceStorageBuffer = wgpuDeviceCreateBuffer(m_device, &sbDesc);
+    m_instanceStorageBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &sbDesc);
 
     // 4. BindGroupLayout & BindGroup
     WGPUBindGroupLayoutEntry entries[2]{};
@@ -101,7 +100,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     WGPUBindGroupLayoutDescriptor bglDesc{};
     bglDesc.entryCount = 2;
     bglDesc.entries = entries;
-    m_bindGroupLayout = wgpuDeviceCreateBindGroupLayout(m_device, &bglDesc);
+    m_bindGroupLayout = wgpuDeviceCreateBindGroupLayout(wgpContext.device, &bglDesc);
 
     WGPUBindGroupEntry bgEntries[2]{};
     bgEntries[0].binding = 0;
@@ -116,7 +115,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     bgDesc.layout = m_bindGroupLayout;
     bgDesc.entryCount = 2;
     bgDesc.entries = bgEntries;
-    m_bindGroup = wgpuDeviceCreateBindGroup(m_device, &bgDesc);
+    m_bindGroup = wgpuDeviceCreateBindGroup(wgpContext.device, &bgDesc);
 
     WGPUShaderModule shaderModule = wgpCreateShaderFromString(OCCLUSION_SHADER_WGSL);
 
@@ -134,7 +133,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     WGPUPipelineLayoutDescriptor plDesc{};
     plDesc.bindGroupLayoutCount = 1;
     plDesc.bindGroupLayouts = &m_bindGroupLayout;
-    WGPUPipelineLayout pipelineLayout = wgpuDeviceCreatePipelineLayout(m_device, &plDesc);
+    WGPUPipelineLayout pipelineLayout = wgpuDeviceCreatePipelineLayout(wgpContext.device, &plDesc);
 
     WGPUDepthStencilState depthState{};
     depthState.format = depthFormat;
@@ -153,7 +152,7 @@ void WgpOcclusionCulling::init(WGPUDevice device, WGPUTextureFormat depthFormat)
     pipeDesc.multisample.count = 1;
     pipeDesc.multisample.mask = 0xFFFFFFFF;
 
-    m_pipeline = wgpuDeviceCreateRenderPipeline(m_device, &pipeDesc);
+    m_pipeline = wgpuDeviceCreateRenderPipeline(wgpContext.device, &pipeDesc);
 
     wgpuPipelineLayoutRelease(pipelineLayout);
     wgpuShaderModuleRelease(shaderModule);

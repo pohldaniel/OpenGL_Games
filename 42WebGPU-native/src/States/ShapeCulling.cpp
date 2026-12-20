@@ -6,9 +6,9 @@
 #include <WebGPU/WgpDebugRenderer.h>
 #include <WebGPU/WgpRenderer.h>
 
+#include <engine/thread/WorkQueue.h>
 #include <engine/scene/ShapeNode.h>
-#include <engine/input/GamePad.h>
-#include <engine/WorkQueue.h>
+
 #include <States/Menu.h>
 
 #include "Globals.h"
@@ -67,7 +67,7 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 
 	WorkQueue::Init(8);
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
-	m_octree->initOcclusion(wgpContext.device, Application::Width, Application::Height, WGPUTextureFormat_Depth24Plus);
+	m_octree->initOcclusion(Application::Width, Application::Height, WGPUTextureFormat_Depth24Plus);
 	m_octree->setUseOcclusionCulling(true);
 
 	m_scene = new SceneNode();
@@ -245,7 +245,7 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 	if (!m_instances.empty()) {
 		wgpuQueueWriteBuffer(wgpContext.queue, m_storageBuffer.getBuffer(), 0u, m_instances.data(), m_instances.size() * sizeof(Matrix4f));
 	}
-	if (m_useOcclusion && !m_overview) {
+	if (m_useOcclusion && !m_overview) {		
 		WgpRenderer::DrawDepth(m_octree->getOccluderDepth(), [this, &batches, occluderCount](const WGPURenderPassEncoder& renderPassEncoder) {
 			wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_OCCLUDER_DEPTH"));
 			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
@@ -378,6 +378,7 @@ void ShapeCulling::resize(int deltaW, int deltaH) {
 	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
 	m_camera.perspective(72.0f, aspect, 0.1f, 1000.0f);
 	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
+	m_octree->resizeOcclusion(Application::Width, Application::Height);
 }
 
 void ShapeCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {

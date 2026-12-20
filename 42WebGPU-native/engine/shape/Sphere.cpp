@@ -26,7 +26,7 @@ Sphere::~Sphere() {
 
 }
 
-void Sphere::BuildMesh(const std::array<float, 3>& position, float radius, float randomness, int uResolution, int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer) {
+void Sphere::BuildMesh(const std::array<float, 3>& position, float radius, float randomness, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer) {
 
 	float uAngleStep = (2.0f * M_PI) / float(uResolution);
 	float vAngleStep = M_PI / float(vResolution);

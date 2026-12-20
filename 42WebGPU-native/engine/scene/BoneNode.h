@@ -31,7 +31,7 @@ public:
 protected:
 
 	void OnTransformChanged() override;
-	StateBone* findChild(const std::string& name, bool recursive) const;
+	StateBone* findChild(const std::string& name, bool recursive) const override;
 
 private:
 

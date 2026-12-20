@@ -12,7 +12,7 @@ public:
 	Capsule(const std::array<float, 3>& position, float radius, float length, bool generateTexels, bool generateNormals, bool generateTangents, unsigned int uResolution = 20u, unsigned int vResolution = 20u);
 	~Capsule();
 
-	static void BuildMesh(const std::array<float, 3>& position, float radius, float length, int uResolution, int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer);
+	static void BuildMesh(const std::array<float, 3>& position, float radius, float length, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer);
 
 private:
 

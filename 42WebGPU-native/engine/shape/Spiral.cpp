@@ -6,7 +6,7 @@ Spiral::Spiral(unsigned int uResolution, unsigned int vResolution) : Spiral({ 0.
 
 Spiral::Spiral(bool generateTexels, bool generateNormals, bool generateTangents, unsigned int uResolution, unsigned int vResolution) : Spiral({0.0f, -0.75f, 0.0f }, 0.5f, 0.25f, 2, 1.5f, true, generateTexels, generateNormals, generateTangents, uResolution, vResolution) {}
 
-Spiral::Spiral(const std::array<float, 3>& position, float radius, float tubeRadius, int numRotations, float length, bool repeatTexture, bool generateTexels, bool generateNormals, bool generateTangents, unsigned int uResolution, unsigned int vResolution) {
+Spiral::Spiral(const std::array<float, 3>& position, float radius, float tubeRadius, unsigned int numRotations, float length, bool repeatTexture, bool generateTexels, bool generateNormals, bool generateTangents, unsigned int uResolution, unsigned int vResolution) {
 
 	m_radius = radius;
 	m_tubeRadius = tubeRadius;
@@ -31,7 +31,7 @@ Spiral::~Spiral() {
 
 }
 
-void Spiral::BuildMesh(const std::array<float, 3>& position, float radius, float tubeRadius, float length, unsigned int numRotations, bool repeatTexture, int uResolution, int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer) {
+void Spiral::BuildMesh(const std::array<float, 3>& position, float radius, float tubeRadius, float length, unsigned int numRotations, bool repeatTexture, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer) {
 	std::vector<float> positions;
 	std::vector<float> texels;
 	std::vector<float> normals;

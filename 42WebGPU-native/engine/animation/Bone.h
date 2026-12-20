@@ -28,7 +28,6 @@ public:
 	void setName(const std::string& name);
 	void setParent(Bone* node);
 	void setIsRootBone(bool rootBone);
-	void setAnimationEnabled(bool enable);
 	void setTransformSilent(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale);
 	void setTransform(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale) override;
 

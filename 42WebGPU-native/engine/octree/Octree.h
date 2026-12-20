@@ -11,7 +11,7 @@
 #include "../scene/OctreeNode.h"
 #include "../Frustum.h"
 #include "../BoundingBox.h"
-#include "../WorkQueue.h"
+#include "../thread/WorkQueue.h"
 #include "Batch.h"
 
 static const size_t NUM_OCTANTS = 8;
@@ -157,7 +157,7 @@ public:
     void addOcclusionQuery(Octant* octant, ThreadOctantResult& result, unsigned char planeMask);
     const std::vector<Octant*>& getPendingOcclusionQueries() const;
 
-    void initOcclusion(WGPUDevice device, uint32_t width, uint32_t height, WGPUTextureFormat depthFormat);
+    void initOcclusion(uint32_t width, uint32_t height, WGPUTextureFormat depthFormat);
     void resizeOcclusion(uint32_t width, uint32_t height);
     void encodeOcclusionQueries(WGPUCommandEncoder commandEncoder, WGPUQueue queue, const float* viewProjection);
     void OnPostDraw();

@@ -30,7 +30,6 @@ public:
 	void updateVertices(const Matrix4f& perspective, const Matrix4f& view);
 	void OnRender(const Vector4f& lineColor, const Vector4f& fillColor) const;
 
-	void init();
 	bool intersectAABBFrustum(const Vector3f& position, const Vector3f& size);
 	unsigned char isInsideMasked(const BoundingBox& box, unsigned char planeMask = 0x3f) const;
 	BoundingBox::Intersection isInsideSAT(const BoundingBox& box, const SATData& data) const;

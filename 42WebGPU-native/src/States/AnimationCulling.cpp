@@ -7,10 +7,10 @@
 #include <WebGPU/WgpRenderer.h>
 
 #include <engine/animation/AnimationController.h>
-
+#include <engine/thread/WorkQueue.h>
 #include <engine/scene/ShapeNode.h>
 #include <engine/input/GamePad.h>
-#include <engine/WorkQueue.h>
+
 #include <States/Menu.h>
 
 #include "Globals.h"
@@ -61,11 +61,8 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 
 	WorkQueue::Init(8);
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
-	m_octree->initOcclusion(wgpContext.device, Application::Width, Application::Height, WGPUTextureFormat_Depth24Plus);
-	m_octree->setUseOcclusionCulling(true);
 
 	AnimatedEntity::InitSkinBuffer(wgpContext.device);
-
 	m_scene = new SceneNode();
 	m_scene->setOnChildAdded([this](Node* newNode) {
 		if (auto* entity = dynamic_cast<AnimatedEntity*>(newNode)) {
@@ -91,17 +88,6 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 			entity->OnOctreeSet(m_octree);
 		}
 	}
-
-	wgpContext.addSahderModule("OCCLUDER_DEPTH", "res/shader/occluder_depth.wgsl");
-	wgpContext.createRenderPipeline("OCCLUDER_DEPTH", "RP_OCCLUDER_DEPTH", VL_PTN,
-		{ wgpContext.createBindGroupLayout()
-			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
-			.addStorageBuffer(1u, WGPUShaderStage_Vertex, sizeof(Matrix4f), true)
-			.build()
-		},
-		1u, WGPUPrimitiveTopology_TriangleList, WGPUTextureFormat_Undefined, WGPUTextureFormat_Depth24Plus, WGPUCompareFunction_Less,
-		{ DEPTH_STENCIL_STATE, ColorMode::WRITE_NONE, DepthMode::WRITE, StencilMode::DEFAULT, BlendMode::ALPHA_BLENDING, WGPUTextureFormat_Undefined, WGPUCullMode_None }
-	);
 
 	wgpContext.addSahderModule("ANIMATION", "res/shader/animation_new.wgsl");
 	wgpContext.createRenderPipeline("ANIMATION", "RP_ANIMATION", VL_PTNWJ, 
@@ -277,7 +263,7 @@ void AnimationCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WG
 }
 
 void AnimationCulling::OnPostDraw() {
-	//m_octree->OnPostDraw();
+
 }
 
 void AnimationCulling::OnMouseMotion(const Event::MouseMoveEvent& event) {
@@ -374,9 +360,6 @@ void AnimationCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) 
 	ImGui::Checkbox("Debug Tree", &m_debugTree);
 	if (ImGui::Checkbox("Use Culling", &m_useCulling)) {
 		m_octree->setUseCulling(m_useCulling);
-	}
-	if (ImGui::Checkbox("Occlusion Culling", &m_useOcclusion)) {
-		m_octree->setUseOcclusionCulling(m_useOcclusion);
 	}
 	ImGui::End();
 	ImGui::Render();

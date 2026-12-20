@@ -2295,21 +2295,21 @@ Matrix4f Matrix4f::InvLookAt(const Vector3f& eye, const Vector3f& target, const 
 
 Matrix4f Matrix4f::InvViewMatrix(const Matrix4f &viewMatrix) {
 	return Matrix4f(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0], 0.0f,
-		viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1], 0.0f,
-		viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2], 0.0f,
+                    viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1], 0.0f,
+                    viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2], 0.0f,
 		-(viewMatrix[3][0] * viewMatrix[0][0]) - (viewMatrix[3][1] * viewMatrix[0][1]) - (viewMatrix[3][2] * viewMatrix[0][2]),
 		-(viewMatrix[3][0] * viewMatrix[1][0]) - (viewMatrix[3][1] * viewMatrix[1][1]) - (viewMatrix[3][2] * viewMatrix[1][2]),
-		-(viewMatrix[3][0] * viewMatrix[2][0]) - (viewMatrix[3][1] * viewMatrix[2][1]) - (viewMatrix[3][2] * viewMatrix[2][2]), 1.0);
+		-(viewMatrix[3][0] * viewMatrix[2][0]) - (viewMatrix[3][1] * viewMatrix[2][1]) - (viewMatrix[3][2] * viewMatrix[2][2]), 1.0f);
 }
 
 
 Matrix4f Matrix4f::ViewToWorldMatrix(const Matrix4f& viewMatrix) {
-	return Matrix4f(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0], 0.0f,
-                    viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1], 0.0f,
+	return Matrix4f( viewMatrix[0][0],  viewMatrix[1][0],  viewMatrix[2][0], 0.0f,
+                     viewMatrix[0][1],  viewMatrix[1][1],  viewMatrix[2][1], 0.0f,
                     -viewMatrix[0][2], -viewMatrix[1][2], -viewMatrix[2][2], 0.0f,
                     -(viewMatrix[3][0] * viewMatrix[0][0]) - (viewMatrix[3][1] * viewMatrix[0][1]) - (viewMatrix[3][2] * viewMatrix[0][2]),
                     -(viewMatrix[3][0] * viewMatrix[1][0]) - (viewMatrix[3][1] * viewMatrix[1][1]) - (viewMatrix[3][2] * viewMatrix[1][2]),
-                    -(viewMatrix[3][0] * viewMatrix[2][0]) - (viewMatrix[3][1] * viewMatrix[2][1]) - (viewMatrix[3][2] * viewMatrix[2][2]), 1.0);
+                    -(viewMatrix[3][0] * viewMatrix[2][0]) - (viewMatrix[3][1] * viewMatrix[2][1]) - (viewMatrix[3][2] * viewMatrix[2][2]), 1.0f);
 
 	//return InvViewMatrix(Matrix4f::SIGN * viewMatrix);
 }

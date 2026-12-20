@@ -23,7 +23,7 @@ Capsule::Capsule(const std::array<float, 3>& position, float radius, float lengt
 	BuildMesh(m_position, m_radius, m_length, m_uResolution, m_vResolution, m_generateTexels, m_generateNormals, m_generateTangents, m_vertexBuffer, m_indexBuffer);
 }
 
-void Capsule::BuildMesh(const std::array<float, 3>& position, float radius, float length,  int uResolution, int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer) {
+void Capsule::BuildMesh(const std::array<float, 3>& position, float radius, float length, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer) {
 	BuildHemisphere({position[0], position[1] + length * 0.5f,  position[1] }, radius, length, true, uResolution, vResolution, generateTexels, generateNormals, generateTangents, vertexBuffer, indexBuffer);
 	if (length != 0)
 		BuildCylinder(position, radius, length, uResolution, vResolution, generateTexels, generateNormals, generateTangents, vertexBuffer, indexBuffer);
