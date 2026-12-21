@@ -133,8 +133,6 @@ void Physics::preStep(btScalar timeStep) {
 
 void Physics::stepSimulation(btScalar timeStep){
 	int numSimSteps = DynamicsWorld->stepSimulation(timeStep, MAX_SIMULATION_SUBSTEPS, timeStep);
-
-	//std::cout << "OBJECTS: " << DynamicsWorld->getNumCollisionObjects() << std::endl;
 }
 
 void Physics::postStep(btScalar timeStep) {

@@ -83,24 +83,36 @@ void AnimationController::update(float dt) {
 
 //fades from the current Animmation to the target with fadetime uses fadeOut for fading back
 void AnimationController::fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime) {
+	const Animation& animation = AnimationManager::Get().getAnimation(target);
+	float _fadeBackTime = (fadeBackTime > 0.0f) ? fadeBackTime : fadeInTime;
 
-	if (!m_animationControls.empty()) {
-		if (m_animationControls.size() > 1u && fadeBackTime) {
-			m_animationControls.front().m_targetWeight = 0.0f;
-			m_animationControls.front().m_fadeTime = fadeBackTime;
-
-			m_animationControls.back().m_targetWeight = 1.0f;
-			m_animationControls.back().m_fadeTime = fadeBackTime;
+	bool found = false;
+	for (AnimationControl& control : m_animationControls) {
+		if (control.m_name == animation.m_animationName) {
+			control.m_targetWeight = 1.0f;
+			control.m_fadeTime = fadeInTime;
+			found = true;
 		}
-
-		if (m_animationControls.back().m_name == target) {
-			return;
+		else {
+			control.m_targetWeight = 0.0f;
+			control.m_fadeTime = _fadeBackTime;
 		}
-
-		m_animationControls.back().m_targetWeight = 0.0f;
-		m_animationControls.back().m_fadeTime = fadeInTime;
 	}
-	addAnimationStateFront(AnimationManager::Get().getAnimation(target), 0.0f, 1.0f, false, 0.0f, 0.0f);
+
+	if (!found) {
+		AnimationState* state = addAnimationStateFront(animation, fadeInTime, 1.0f, true, 0.0f, 0.0f);
+	}
+}
+
+void AnimationController::playExclusive(const std::string& name, unsigned char layer, bool looped, float fadeTime, float fadeBackTime) {
+	const Animation& animation = AnimationManager::Get().getAnimation(name);
+	float _fadeBackTime = (fadeBackTime >= 0.0f) ? fadeBackTime : fadeTime;
+	fadeAndPlay(animation.m_animationName, fadeTime, _fadeBackTime);
+
+	if (AnimationState* state = getAnimationState(animation.m_animationName)) {
+		state->setBlendLayer(layer);
+		state->setLooped(looped);
+	}
 }
 
 bool AnimationController::play(const std::string& name, bool looped, float fadeInTime) {
@@ -130,6 +142,40 @@ bool AnimationController::play(const std::string& name, bool looped, float fadeI
 	m_animationControls[index].m_fadeTime = fadeInTime;
 
 	return true;
+}
+
+void AnimationController::stopLayer(unsigned char layer, float fadeOutTime) {
+
+	for (std::vector<AnimationControl>::iterator i = m_animationControls.begin(); i != m_animationControls.end(); ++i) {
+		AnimationState* state = getAnimationState(i->m_name);
+
+		if (state && state->getBlendLayer() == layer) {
+			i->m_targetWeight = 0.0f;
+			i->m_fadeTime = fadeOutTime;
+		}
+	}
+}
+
+void AnimationController::setTime(const std::string& name, float time) {
+	unsigned index;
+	AnimationState* state;
+	findAnimation(name, index, state);
+	if (index == UINT_MAX || !state)
+		return;
+
+	time = Math::Clamp(time, 0.0f, state->getLength());
+	state->setTime(time);
+}
+
+bool AnimationController::isAtEnd(const std::string& name) const {
+	unsigned index;
+	AnimationState* state;
+	findAnimation(name, index, state);
+
+	if (index == UINT_MAX || !state)
+		return false;
+	else
+		return state->getTime() >= state->getLength();
 }
 
 AnimationState* AnimationController::addAnimationStateFront(const Animation& animation, float fadeTime, float targetWeight, bool invertWeight, float weightOffset, float fadeTimeOffset) {

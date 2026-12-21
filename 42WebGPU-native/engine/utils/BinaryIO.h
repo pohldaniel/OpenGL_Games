@@ -89,5 +89,11 @@ namespace Utils {
 
 	struct Umd2IO {
 		void umd2ToBuffer(const char* path, std::array<float, 3> scale, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer, uint32_t& stride, std::vector<std::array<float, 4>>& weights, std::vector<std::array<unsigned int, 4>>& joints, std::vector<BoneDescription>& boneDescriptions, BoundingBox& boundingBox);
+		
+	};
+
+	struct MdlIO {
+		void mdlToBuffer(const char* filename, float scale, std::vector<float>& vertexBufferOut, std::vector<unsigned int>& indexBufferOut);
+		void mdlToBuffer(const char* filename, std::array<float, 3> scale, std::vector<float>& vertexBufferOut, std::vector<unsigned int>& indexBufferOut);
 	};
 };

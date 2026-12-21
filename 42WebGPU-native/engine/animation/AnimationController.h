@@ -38,9 +38,13 @@ public:
 	~AnimationController();
 
 	void update(float dt);
-	void fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime = 0.0f);
+	void fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime = -1.0f);
+	void playExclusive(const std::string& name, unsigned char layer, bool looped, float fadeTime, float fadeBackTime = -1.0f);
 	bool play(const std::string& name, bool looped, float fadeInTime = 0.0f);
+	void stopLayer(unsigned char layer, float fadeOutTime = 0.0f);
 	void setAnimatable(Animatable* animatable);
+	void setTime(const std::string& name, float time);
+	bool isAtEnd(const std::string& name) const;
 	Animatable* getAnimatable();
 
 private:

@@ -251,12 +251,19 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="Physics\DebugDrawer.cpp" />
     <ClCompile Include="Physics\Physics.cpp" />
     <ClCompile Include="src\BulletStore.cpp" />
+    <ClCompile Include="src\Character.cpp" />
     <ClCompile Include="src\Entities\AnimatedEntity.cpp" />
     <ClCompile Include="src\Entities\CollisionEntity.cpp" />
     <ClCompile Include="src\Entities\Enemy.cpp" />
     <ClCompile Include="src\Entities\Entity.cpp" />
     <ClCompile Include="src\Entities\Player.cpp" />
     <ClCompile Include="src\ImguiExtension.cpp" />
+    <ClCompile Include="src\KinematicCharacterController.cpp" />
+    <ClCompile Include="src\Lift.cpp" />
+    <ClCompile Include="src\MovingPlatform.cpp" />
+    <ClCompile Include="src\Spline.cpp" />
+    <ClCompile Include="src\SplinePath.cpp" />
+    <ClCompile Include="src\SplinePlatform.cpp" />
     <ClCompile Include="src\States\ABuffer.cpp" />
     <ClCompile Include="src\States\AnimationCulling.cpp" />
     <ClCompile Include="src\States\AudioDecode.cpp" />
@@ -270,6 +277,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="src\States\ImageBasedLighting.cpp" />
     <ClCompile Include="src\States\InstancedCube.cpp" />
     <ClCompile Include="src\States\Isometric.cpp" />
+    <ClCompile Include="src\States\KinematicCharacter.cpp" />
     <ClCompile Include="src\States\Menu.cpp" />
     <ClCompile Include="src\States\MSDFFont.cpp" />
     <ClCompile Include="src\States\NormalMap.cpp" />
@@ -415,6 +423,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="src\AABB.h" />
     <ClInclude Include="src\Application.h" />
     <ClInclude Include="src\BulletStore.h" />
+    <ClInclude Include="src\Character.h" />
     <ClInclude Include="src\Entities\AnimatedEntity.h" />
     <ClInclude Include="src\Entities\CollisionEntity.h" />
     <ClInclude Include="src\Entities\Enemy.h" />
@@ -422,6 +431,12 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="src\Entities\Player.h" />
     <ClInclude Include="src\Globals.h" />
     <ClInclude Include="src\ImguiExtension.h" />
+    <ClInclude Include="src\KinematicCharacterController.h" />
+    <ClInclude Include="src\Lift.h" />
+    <ClInclude Include="src\MovingPlatform.h" />
+    <ClInclude Include="src\Spline.h" />
+    <ClInclude Include="src\SplinePath.h" />
+    <ClInclude Include="src\SplinePlatform.h" />
     <ClInclude Include="src\States\ABuffer.h" />
     <ClInclude Include="src\States\AnimationCulling.h" />
     <ClInclude Include="src\States\AudioDecode.h" />
@@ -435,6 +450,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="src\States\ImageBasedLighting.h" />
     <ClInclude Include="src\States\InstancedCube.h" />
     <ClInclude Include="src\States\Isometric.h" />
+    <ClInclude Include="src\States\KinematicCharacter.h" />
     <ClInclude Include="src\States\Menu.h" />
     <ClInclude Include="src\States\MSDFFont.h" />
     <ClInclude Include="src\States\NormalMap.h" />
