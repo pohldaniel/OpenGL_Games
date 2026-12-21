@@ -59,6 +59,14 @@ namespace Utils {
 		sizeof(unsigned)
 	};
 
+	struct GeometryDesc {
+		float lodDistance;
+		unsigned vbRef;
+		unsigned ibRef;
+		unsigned drawStart;
+		unsigned drawCount;
+	};
+
 	float bytesToFloatLE(unsigned char b0, unsigned char b1, unsigned char b2, unsigned char b3);
 	float bytesToFloatBE(unsigned char b0, unsigned char b1, unsigned char b2, unsigned char b3);
 	int bytesToIntLE(unsigned char b0, unsigned char b1, unsigned char b2, unsigned char b3);
@@ -95,5 +103,8 @@ namespace Utils {
 	struct MdlIO {
 		void mdlToBuffer(const char* filename, float scale, std::vector<float>& vertexBufferOut, std::vector<unsigned int>& indexBufferOut);
 		void mdlToBuffer(const char* filename, std::array<float, 3> scale, std::vector<float>& vertexBufferOut, std::vector<unsigned int>& indexBufferOut);
+
+		void mdlToBuffer(const char* path, float scale, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer, std::vector<std::array<float, 4>>& weights, std::vector<std::array<unsigned int, 4>>& joints, std::vector<std::vector<GeometryDesc>>& geomDescs, std::vector<BoneDescription>& boneDescriptions, BoundingBox& boundingBox);
+		void mdlToBuffer(const char* path, std::array<float, 3> scale, std::vector<float>& vertexBuffer, std::vector<unsigned int>& indexBuffer, std::vector<std::array<float, 4>>& weights, std::vector<std::array<unsigned int, 4>>& joints, std::vector<std::vector<GeometryDesc>>& geomDescs, std::vector<BoneDescription>& boneDescriptions, BoundingBox& boundingBox);
 	};
 };

@@ -25,14 +25,12 @@ public:
 
 	void setTransformSilent(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale);
 	void setTransform(const Vector3f& position, const Quaternion& rotation, const Vector3f& scale) override;
-
+	StateBone* findChild(const std::string& name, bool recursive) const override;
 	unsigned int getNumChildBones() const;
 
 protected:
 
 	void OnTransformChanged() override;
-	StateBone* findChild(const std::string& name, bool recursive) const override;
-
 private:
 
 	unsigned int m_numChildBones;

@@ -21,11 +21,15 @@
 
 #include "MovingPlatform.h"
 #include "Character.h"
+#include "CharacterSkinned.h"
 #include "Lift.h"
 #include "SplinePlatform.h"
 
 class KinematicCharacter : public State, public MouseEventListener, public KeyboardEventListener {
-
+	enum CharacterType {
+		BETA = 0,
+		GIRL = 1
+	};
 public:
 
 	KinematicCharacter(StateMachine& machine);
@@ -52,12 +56,15 @@ private:
 	void createShapes();
 	void createPhysics();
 	void createScene();
+	void switchCharacter(CharacterType type);
 
 	bool m_initUi = true;
 	bool m_drawUi = true;
 	bool m_overview = false;
 	bool m_debugTree = false;
 	bool m_useCulling = true;
+	bool m_debugPhysic = false;
+
 	float m_rotationSpeed = 0.1f;
 	float m_prevFraction = 1.0f;
 	float m_distance = 10.0f;
@@ -66,15 +73,17 @@ private:
 	Uniforms m_uniforms;
 
 	TrackBall m_trackball;
-	AnimatedModel m_model;
+	AnimatedModel m_beta, m_girl;
 
 	Shape m_baseShape, m_upperFloorShape, m_rampShape, m_ramp2Shape, m_ramp3Shape, m_liftShape, m_liftShapeExtend, m_liftExteriorShape, m_liftButtonShape, m_diskShape, m_cylinderShape;
+	Shape m_swordShape, m_armorShape, m_dummyShape;
 
 	btCollisionObject* m_kinematicLift;
 	btCollisionObject* m_kinematicLiftTrigger;
 	btCollisionObject* m_liftButtonTrigger;
 	btCollisionObject* m_kinematicPlatform1;
 	btCollisionObject* m_kinematicPlatform2;
+	btCollisionObject* m_dummyTrigger;
 
 	SceneNode* m_scene;
 	Octree* m_octree;
@@ -82,10 +91,10 @@ private:
 	Matrix4f m_view;
 	std::vector<AnimatedEntity*> m_entities;
 
-	WgpBuffer m_uniformBuffer, m_storageBuffer;
-	WgpTexture m_wgpTexture;
-	WGPUBindGroup m_bindGroup, m_bindGroupShape;
-	WgpModel m_wgpModel;
+	WgpBuffer m_uniformBuffer, m_uniformBufferDummy, m_storageBuffer;
+	WgpTexture m_wgpTextureBlue, m_wgpTextureWhite, m_wgpTextureProto, m_wgpTextureGirl;
+	WGPUBindGroup m_bindGroup, m_bindGroupArmor, m_bindGroupBlue, m_bindGroupWhite, m_bindGroupShape, m_bindGroupProto, m_bindGroupSword, m_bindGroupDummy;
+	WgpModel m_wgpModelBeta, m_wgpModelGirl, m_wgpModelAmor;
 	std::vector<WgpModel> m_wgpModels;
 
 	std::vector<Matrix4f> m_instances;
@@ -93,5 +102,7 @@ private:
 	SplinePlatform* m_splinePlatform;
 	SplinePath* m_splinePath;
 	Lift* m_lift;
-	Character* m_character;
+	
+	CharacterType m_characterType = CharacterType::GIRL;
+	Character* m_activeCharacter = nullptr;
 };

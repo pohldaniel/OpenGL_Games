@@ -39,15 +39,51 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 
 	m_trackball.reshape(Application::Width, Application::Height);
 
-	AnimationManager::Get().getAnimation("idle").loadAnimation("res/models/BetaLowpoly/Beta_Idle.ani", "idle", false);
-	AnimationManager::Get().getAnimation("run").loadAnimation("res/models/BetaLowpoly/Beta_Run.ani", "run", false);
-	AnimationManager::Get().getAnimation("jump_start").loadAnimation("res/models/BetaLowpoly/Beta_JumpStart.ani", "jump_start", false);
-	AnimationManager::Get().getAnimation("jump_loop").loadAnimation("res/models/BetaLowpoly/Beta_JumpLoop.ani", "jump_loop", false);
+	AnimationManager::Get().getAnimation("beta_idle").loadAnimation("res/models/BetaLowpoly/Beta_Idle.ani", "beta_idle", false);
+	AnimationManager::Get().getAnimation("beta_run").loadAnimation("res/models/BetaLowpoly/Beta_Run.ani", "beta_run", false);
+	AnimationManager::Get().getAnimation("beta_jump_start").loadAnimation("res/models/BetaLowpoly/Beta_JumpStart.ani", "beta_jump_start", false);
+	AnimationManager::Get().getAnimation("beta_jump_loop").loadAnimation("res/models/BetaLowpoly/Beta_JumpLoop.ani", "beta_jump_loop", false);
 
-	m_model.loadModelUmd2("res/models/BetaLowpoly/Beta.mdl");
+	AnimationManager::Get().getAnimation("girl_idle").loadAnimation("res/models/Girlbot/Girlbot_Idle.ani", "girl_idle", false);
+	AnimationManager::Get().getAnimation("girl_run").loadAnimation("res/models/Girlbot/Girlbot_Run.ani", "girl_run", false);
+	AnimationManager::Get().getAnimation("girl_jump_start").loadAnimation("res/models/Girlbot/Girlbot_JumpStart.ani", "girl_jump_start", false);
+	AnimationManager::Get().getAnimation("girl_jump_loop").loadAnimation("res/models/Girlbot/Girlbot_JumpLoop.ani", "girl_jump_loop", false);
+	AnimationManager::Get().getAnimation("girl_equiped_idle").loadAnimation("res/models/Girlbot/Girlbot_EquipIdleLY.ani", "girl_equiped_idle", false);
+	AnimationManager::Get().getAnimation("girl_slash_1").loadAnimation("res/models/Girlbot/Girlbot_SlashCombo1.ani", "girl_slash_1", false);
+	AnimationManager::Get().getAnimation("girl_slash_2").loadAnimation("res/models/Girlbot/Girlbot_SlashCombo2.ani", "girl_slash_2", false);
+	AnimationManager::Get().getAnimation("girl_slash_3").loadAnimation("res/models/Girlbot/Girlbot_SlashCombo3.ani", "girl_slash_3", false);
+	AnimationManager::Get().getAnimation("girl_sheath").loadAnimation("res/models/Girlbot/Girlbot_SheathLY.ani", "girl_sheath", false);
+	AnimationManager::Get().getAnimation("girl_unsheath").loadAnimation("res/models/Girlbot/Girlbot_UnSheathLY.ani", "girl_unsheath", false);
 
-	m_wgpTexture.loadFromFile("res/textures/ProtoWhite256.jpg");
-	m_wgpModel.create(m_model);
+	m_beta.loadModelUmd2("res/models/BetaLowpoly/Beta.mdl");
+	m_girl.loadModelUmd2("res/models/Girlbot/Girlbot.mdl");
+
+	std::vector<float> vertexBuffer;
+	std::vector<unsigned int> indexBuffer;
+	std::vector<std::vector<Utils::GeometryDesc>> geomDescs;
+	std::vector<std::array<unsigned int, 4>> boneIds;
+	std::vector<std::array<float, 4>> weights;
+	std::vector<std::string> boneList;
+	std::vector<BoneDescription> meshBones;
+	BoundingBox box;
+
+	Utils::MdlIO mdlConverter;
+	mdlConverter.mdlToBuffer("res/models/Girlbot/Armor.mdl", 1.0f, vertexBuffer, indexBuffer, weights, boneIds, geomDescs, meshBones, box);
+	m_armorShape.fromBuffer(vertexBuffer, indexBuffer, 8, weights, boneIds);
+	vertexBuffer.clear(); vertexBuffer.shrink_to_fit(); indexBuffer.clear(); indexBuffer.shrink_to_fit(); weights.clear(); weights.shrink_to_fit(); boneIds.clear(); boneIds.shrink_to_fit();
+
+	m_wgpTextureProto.loadFromFile("res/textures/ProtoWhite256.jpg");
+	m_wgpTextureGirl.loadFromFile("res/models/Girlbot/Textures/maria_diffuse.png", true);
+
+	m_wgpTextureBlue.createEmpty(1u, 1u, 1u, WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst, WGPUTextureFormat_RGBA8Unorm);
+	m_wgpTextureBlue.fillLayer({ 0.371822f, 0.75123f, 0.9091f, 1.0f });
+
+	m_wgpTextureWhite.createEmpty(1u, 1u, 1u, WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst, WGPUTextureFormat_RGBA8Unorm);
+	m_wgpTextureWhite.fillLayer({ 1.0f, 1.0f, 1.0f, 1.0f });
+
+	m_wgpModelBeta.create(m_beta);
+	m_wgpModelGirl.create(m_girl);
+	m_wgpModelAmor.create(m_armorShape);
 
 	m_uniformBuffer.createBuffer(sizeof(Uniforms), WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform);
 	m_uniforms.projection = m_camera.getPerspectiveMatrix();
@@ -62,6 +98,9 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 	m_uniforms.lightPosition = Vector3f(50.0f, 100.0f, -100.0f);
 	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0, &m_uniforms, sizeof(Uniforms));
 
+	m_uniformBufferDummy.createBuffer(sizeof(Uniforms), WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform);
+	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBufferDummy.getBuffer(), 0, &m_uniforms, sizeof(Uniforms));
+
 	m_storageBuffer.createBuffer(200u * sizeof(Matrix4f), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
 
 	wgpContext.setClearColor({ 0.494f, 0.686f, 0.796f, 1.0f });
@@ -75,7 +114,7 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 	createPhysics();
 	createScene();
 
-	m_wgpModels.resize(10u);
+	m_wgpModels.resize(12u);
 	m_wgpModels[0].create(m_baseShape);
 	m_wgpModels[1].create(m_upperFloorShape);
 	m_wgpModels[2].create(m_rampShape);
@@ -86,24 +125,38 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 	m_wgpModels[7].create(m_liftButtonShape);
 	m_wgpModels[8].create(m_diskShape);
 	m_wgpModels[9].create(m_cylinderShape);
+	m_wgpModels[10].create(m_dummyShape);
+	m_wgpModels[11].create(m_swordShape);
 	
-	m_character = new Character(m_model, m_lift, m_camera);
-	m_character = m_scene->addChild<Character>(m_model, m_lift, m_camera);
-	m_character->setSortKey(0);
-	m_character->OnOctreeSet(m_octree);
+	switchCharacter(GIRL);
+	m_activeCharacter->setPosition(Vector3f(28.0f, 8.84f, -4.0f));
 
 	wgpContext.addSahderModule("ANIMATION", "res/shader/animation_new.wgsl");
 	wgpContext.createRenderPipeline("ANIMATION", "RP_ANIMATION", VL_PTNWJ, 
 		{ wgpContext.createBindGroupLayout()
 			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
 			.addStorageBuffer(1u, WGPUShaderStage_Vertex, 16 * sizeof(float), true)
-			.build()
+			.build(),
+			wgpContext.createBindGroupLayout()
+            .addSampler(0u, WGPUShaderStage_Fragment)
+			.addTexture2D(1u, WGPUShaderStage_Fragment)
+            .build()
 		}
 	);
 
-	m_bindGroup = wgpContext.createRenderBindGroup("RP_ANIMATION")
+	m_bindGroup = wgpContext.createRenderBindGroup("RP_ANIMATION", 0u)
 		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
 		.bindBuffer(1u, AnimatedEntity::GetSkinBuffer().getBuffer(), wgpuBufferGetSize(AnimatedEntity::GetSkinBuffer().getBuffer()))
+		.build();
+
+	m_bindGroupArmor = wgpContext.createRenderBindGroup("RP_ANIMATION", 1u)
+		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_CLAMP))
+		.bindTextureView(1u, m_wgpTextureGirl.getTextureView())
+		.build();
+
+	m_bindGroupBlue = wgpContext.createRenderBindGroup("RP_ANIMATION", 1u)
+		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_CLAMP))
+		.bindTextureView(1u, m_wgpTextureBlue.getTextureView())
 		.build();
 
 	wgpContext.addSahderModule("SHAPE", "res/shader/shape.wgsl");
@@ -111,53 +164,114 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 		{ wgpContext.createBindGroupLayout()
 			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
 			.addStorageBuffer(1u, WGPUShaderStage_Vertex, sizeof(Matrix4f), true)
-		    .addSampler(2u, WGPUShaderStage_Fragment)
-		    .addTexture2D(3u, WGPUShaderStage_Fragment)
+			.build(),
+		 wgpContext.createBindGroupLayout()
+			.addSampler(0u, WGPUShaderStage_Fragment)
+			.addTexture2D(1u, WGPUShaderStage_Fragment)
 			.build()
 		}
 	);
 
-	m_bindGroupShape = wgpContext.createRenderBindGroup("RP_SHAPE")
+	m_bindGroupShape = wgpContext.createRenderBindGroup("RP_SHAPE", 0u)
 		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
 		.bindBuffer(1u, m_storageBuffer.getBuffer(), wgpuBufferGetSize(m_storageBuffer.getBuffer()))
-		.bindSampler(2u, wgpContext.getSampler(SS_LINEAR_REPEAT))
-		.bindTextureView(3u, m_wgpTexture.getTextureView())
 		.build();
 
-	WgpDebugRenderer::Get().init();	
+	m_bindGroupProto = wgpContext.createRenderBindGroup("RP_SHAPE", 1u)
+		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_REPEAT))
+		.bindTextureView(1u, m_wgpTextureProto.getTextureView())
+		.build();
+
+	m_bindGroupSword = wgpContext.createRenderBindGroup("RP_SHAPE", 1u)
+		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_REPEAT))
+		.bindTextureView(1u, m_wgpTextureGirl.getTextureView())
+		.build();
+
+	m_bindGroupWhite = wgpContext.createRenderBindGroup("RP_SHAPE", 1u)
+		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_CLAMP))
+		.bindTextureView(1u, m_wgpTextureWhite.getTextureView())
+		.build();
+
+	m_bindGroupDummy = wgpContext.createRenderBindGroup("RP_SHAPE", 0u)
+		.bindBuffer(0u, m_uniformBufferDummy.getBuffer(), sizeof(Uniforms))
+		.bindBuffer(1u, m_storageBuffer.getBuffer(), wgpuBufferGetSize(m_storageBuffer.getBuffer()))
+		.build();
+
+	WgpDebugRenderer::Get().init();
+	Physics::DebugDrawer.init();
 }
 
 KinematicCharacter::~KinematicCharacter() {
 	EventDispatcher::RemoveKeyboardListener(this);
 	EventDispatcher::RemoveMouseListener(this);
 	AnimatedEntity::DestroySkinBuffer();
+
+	wgpuBindGroupRelease(m_bindGroup);
+	m_bindGroup = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupArmor);
+	m_bindGroupArmor = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupBlue);
+	m_bindGroupBlue = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupWhite);
+	m_bindGroupWhite = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupShape);
+	m_bindGroupShape = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupProto);
+	m_bindGroupProto = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupSword);
+	m_bindGroupSword = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupDummy);
+	m_bindGroupDummy = nullptr;
+
 	m_uniformBuffer.markForDelete();
+	m_uniformBufferDummy.markForDelete();
+	m_storageBuffer.markForDelete();
+
+	m_wgpTextureProto.markForDelete();
+	m_wgpTextureGirl.markForDelete();
+	m_wgpTextureBlue.markForDelete();
+	m_wgpTextureWhite.markForDelete();
 
 	delete m_scene;
 	delete m_octree;
 
+	delete m_movingPlatform;
+	delete m_splinePlatform;
+	delete m_splinePath;
+	delete m_lift;
+
+	Physics::DeleteAllCollisionObjects();
 	WgpDebugRenderer::Get().shutDown();
+	Physics::DebugDrawer.shutDown();
 	WorkQueue::Shutdown();
 }
 
 void KinematicCharacter::fixedUpdate() {
-	m_character->processCollision();
+	m_activeCharacter->processCollision();
 	
-	m_character->fixedUpdate(m_fdt);
+	m_activeCharacter->fixedUpdate(m_fdt);
 
 	m_movingPlatform->fixedUpdate(m_fdt);
 	m_splinePlatform->fixedUpdate(m_fdt);
 	m_lift->fixedUpdate(m_fdt);
 
-	m_character->handleCollision(m_kinematicPlatform1);
-	m_character->handleCollision(m_kinematicPlatform2);
-	m_character->handleCollision(m_kinematicLiftTrigger);
+	m_activeCharacter->handleCollision(m_kinematicPlatform1);
+	m_activeCharacter->handleCollision(m_kinematicPlatform2);
+	m_activeCharacter->handleCollision(m_kinematicLiftTrigger);
 
-	m_character->handleCollisionButton(m_liftButtonTrigger);
-	m_character->beginCollision();
-	m_character->endCollision();
+	m_activeCharacter->handleCollisionButton(m_liftButtonTrigger);
+	m_activeCharacter->handleCollisionWeapon(m_dummyTrigger);
+	m_activeCharacter->beginCollision();
+	m_activeCharacter->endCollision();
 
-	m_character->fixedPostUpdate(m_fdt);
+	m_activeCharacter->fixedPostUpdate(m_fdt);
 	Globals::physics->stepSimulation(m_fdt);
 }
 
@@ -201,7 +315,7 @@ void KinematicCharacter::update() {
 		move |= true;
 	}
 
-	Vector3f pos = m_character->getWorldPosition();
+	Vector3f pos = m_activeCharacter->getWorldPosition();
 	m_camera.Camera::setTarget(pos);
 
 	if (mouse.buttonDown(Mouse::MouseButton::BUTTON_RIGHT)) {
@@ -212,11 +326,11 @@ void KinematicCharacter::update() {
 	if (move || dx != 0.0f || dy != 0.0f) {
 		if (dx || dy) {
 			m_camera.rotate(dx, dy, pos);
-			m_character->rotate(0.0f, -dx * m_rotationSpeed, 0.0f);
+			m_activeCharacter->rotate(0.0f, -dx * m_rotationSpeed, 0.0f);
 		}
 	}
 
-	btVector3 postion = m_character->getBtPosition();
+	btVector3 postion = m_activeCharacter->getBtPosition();
 	btVector3 cameraPosition = Physics::VectorFrom(m_camera.getPosition());
 
 	float fraction = Physics::SweepSphere(postion, cameraPosition, 0.2f, Physics::collisiontypes::CAMERA, Physics::collisiontypes::FLOOR);
@@ -241,9 +355,17 @@ void KinematicCharacter::update() {
 	m_uniforms.camPosition = m_camera.getPosition();
 	m_uniforms.lightVP = Matrix4f::IDENTITY;
 	m_uniforms.shadow = Matrix4f::BIAS * m_uniforms.lightVP;
-	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0u, &m_uniforms, sizeof(Uniforms));
-
+	m_uniforms.color = Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
 	
+	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0u, &m_uniforms, sizeof(Uniforms));
+	m_uniforms.color = static_cast<CharacterSkinned*>(m_activeCharacter)->getDummyColor();
+	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBufferDummy.getBuffer(), 0u, &m_uniforms, sizeof(Uniforms));
+
+	if (m_debugPhysic) {
+		Matrix4f viewProjection = m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
+		viewProjection.copy(Physics::DebugDrawer.getViewProjection());
+	}
+
 	for (Entity* entity : m_entities) {
 		entity->update(m_dt);
 	}
@@ -277,12 +399,20 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
 	if (visibleCharacters > 0) {
 		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_ANIMATION"));
 		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
-		m_wgpModel.drawRaw(renderPassEncoder, visibleCharacters, 0u);
+		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 1u, m_bindGroupBlue, 0u, nullptr);
+		if(m_characterType == BETA)
+			m_wgpModelBeta.drawRaw(renderPassEncoder, visibleCharacters, 0u);
+		else {
+			m_wgpModelGirl.drawRaw(renderPassEncoder, visibleCharacters, 0u);
+
+			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 1u, m_bindGroupArmor, 0u, nullptr);
+			m_wgpModelAmor.drawRaw(renderPassEncoder, visibleCharacters, 0u);
+		}
 	}
 
 	if (!m_instances.empty()) {
 		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_SHAPE"));
-		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroupShape, 0u, nullptr);
+		
 
 		uint32_t firstInstance = 0;
 		size_t batchIdx = visibleCharacters;
@@ -293,6 +423,11 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
 				batches[batchIdx + instanceCount].sortKey == currentModelIdx) {
 				++instanceCount;
 			}
+			WGPUBindGroup texGroup1 = (currentModelIdx - 1 == 10) ? m_bindGroupDummy : m_bindGroupShape;
+			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, texGroup1, 0u, nullptr);
+
+			WGPUBindGroup texGroup2 = (currentModelIdx - 1 == 11) ? m_bindGroupSword : (currentModelIdx - 1 == 10) ? m_bindGroupWhite : m_bindGroupProto;
+			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 1u, texGroup2, 0u, nullptr);
 			m_wgpModels[currentModelIdx - 1].drawRaw(renderPassEncoder, instanceCount, firstInstance);
 			firstInstance += instanceCount;
 			batchIdx += instanceCount;
@@ -313,6 +448,12 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
 	viewProjection.copy(WgpDebugRenderer::Get().getViewProjection());
 
 	WgpDebugRenderer::Get().OnDraw(commandEncoder, renderPassDescriptor);
+
+	if (m_debugPhysic)
+	{
+		Physics::GetDynamicsWorld()->debugDrawWorld();
+		Physics::DebugDrawer.OnDraw(commandEncoder, renderPassDescriptor);
+	}
 
 	if (m_drawUi)
 	{
@@ -359,7 +500,17 @@ void KinematicCharacter::OnMouseButtonUp(const Event::MouseButtonEvent& event) {
 }
 
 void KinematicCharacter::OnMouseWheel(const Event::MouseWheelEvent& event) {
+	if (event.direction == 1u) {
+		m_distance += 2.0f;
+		m_distance = std::max(0.0f, std::min(m_distance, 150.0f));
+		m_camera.setDistance(m_distance);
+	}
 
+	if (event.direction == 0u) {
+		m_distance -= 2.0f;
+		m_distance = std::max(0.0f, std::min(m_distance, 150.0f));
+		m_camera.setDistance(m_distance);
+	}
 }
 
 void KinematicCharacter::OnKeyDown(const Event::KeyboardEvent& event) {
@@ -426,9 +577,16 @@ void KinematicCharacter::renderUi(const WGPURenderPassEncoder& renderPassEncoder
 	ImGui::Text("Gezeichnete Objekte: %zu", drawnCount);
 	ImGui::Checkbox("Overview", &m_overview);
 	ImGui::Checkbox("Debug Tree", &m_debugTree);
+	ImGui::Checkbox("Debug Physics", &m_debugPhysic);
 	if (ImGui::Checkbox("Use Culling", &m_useCulling)) {
 		m_octree->setUseCulling(m_useCulling);
 	}
+	int currentCharacter = m_characterType;
+	if (ImGui::Combo("Character", &currentCharacter, "Beta\0Girl\0\0")) {
+		m_characterType = static_cast<CharacterType>(currentCharacter);
+		switchCharacter(m_characterType);
+	}
+
 	ImGui::End();
 	ImGui::Render();
 	ImGui_ImplWGPU_RenderDrawData(ImGui::GetDrawData(), renderPassEncoder);
@@ -482,6 +640,14 @@ void KinematicCharacter::createShapes() {
 	mdlConverter.mdlToBuffer("res/models/mdls/LiftButton.mdl", 0.01f, vertexBuffer, indexBuffer);
 	m_liftButtonShape.fromBuffer(vertexBuffer, indexBuffer, 8);
 	vertexBuffer.clear(); vertexBuffer.shrink_to_fit(); indexBuffer.clear(); indexBuffer.shrink_to_fit();
+
+	mdlConverter.mdlToBuffer("res/models/Girlbot/Sword.mdl", 100.0f, vertexBuffer, indexBuffer);
+	m_swordShape.fromBuffer(vertexBuffer, indexBuffer, 8);
+	vertexBuffer.clear(); vertexBuffer.shrink_to_fit(); indexBuffer.clear(); indexBuffer.shrink_to_fit();
+
+	mdlConverter.mdlToBuffer("res/models/mdls/Dummy.mdl", 1.2f, vertexBuffer, indexBuffer);
+	m_dummyShape.fromBuffer(vertexBuffer, indexBuffer, 8);
+	vertexBuffer.clear(); vertexBuffer.shrink_to_fit(); indexBuffer.clear(); indexBuffer.shrink_to_fit();
 }
 
 void KinematicCharacter::createPhysics() {
@@ -519,6 +685,7 @@ void KinematicCharacter::createPhysics() {
 	m_kinematicLift = Physics::AddKinematicObject(Physics::BtTransform(btVector3(35.5938f, 0.350185f, 10.4836f)), Physics::CreateCollisionShape(&m_liftShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
 	m_kinematicLiftTrigger = Physics::AddKinematicTrigger(Physics::BtTransform(btVector3(35.5938f, 0.350185f, 10.4836f)), Physics::CreateCollisionShape(&m_liftShape, btVector3(1.0f, 3.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER);
 	m_liftButtonTrigger = Physics::AddKinematicTrigger(Physics::BtTransform(btVector3(35.5938f, 0.412104f, 10.4836f)), new btCylinderShape(btVector3(50.0f, 50.0f, 40.0f) * 0.01f), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER);
+	m_dummyTrigger = Physics::AddStaticObject(Physics::BtTransform(btVector3(0.0f, 1.5f, 0.0f)), new btCapsuleShape(0.3f, 1.2f), Physics::collisiontypes::FLOOR | Physics::collisiontypes::DUMMY, Physics::collisiontypes::SWORD | Physics::collisiontypes::CHARACTER);
 
 	m_kinematicPlatform1 = Physics::AddKinematicObject(Physics::BtTransform(btVector3(26.1357f, 7.00645f, -34.7563f)), Physics::CreateCollisionShape(&m_diskShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
 	m_kinematicPlatform2 = Physics::AddKinematicObject(Physics::BtTransform(btVector3(-0.294956f, 3.46579f, 28.3161f)), Physics::CreateCollisionShape(&m_cylinderShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
@@ -607,6 +774,12 @@ void KinematicCharacter::createScene() {
 	shapeNode->setName("cylinder");
 	shapeNode->OnOctreeSet(m_octree);
 
+	shapeNode = m_scene->addChild<ShapeNode>(m_dummyShape);
+	shapeNode->setSortKey(11);
+	shapeNode->setPosition(0.0f, 0.5f, 0.0f);
+	shapeNode->setName("dummy");
+	shapeNode->OnOctreeSet(m_octree);
+
 	SceneNode* sceneNode;
 	m_splinePath = new SplinePath();
 	Vector3f offset = Vector3f(4.14317f, 0.5f, 35.1134f);
@@ -670,4 +843,30 @@ void KinematicCharacter::createScene() {
 	m_splinePlatform = new SplinePlatform();
 	m_splinePlatform->initialize(m_splinePath, m_kinematicPlatform2);
 	m_kinematicPlatform2->setUserPointer(m_scene->findChild<ShapeNode>("cylinder"));
+}
+
+void KinematicCharacter::switchCharacter(CharacterType type) {
+	Vector3f spawnPos = Vector3f(0.0f, 1.0f, 0.0f);
+	Quaternion spawnRot = Quaternion::IDENTITY;
+
+	if (m_activeCharacter) {
+		spawnPos = m_activeCharacter->getWorldPosition();
+		spawnRot = m_activeCharacter->getOrientation();
+		m_activeCharacter->OnOctreeSet(nullptr);
+		m_scene->eraseChild(m_activeCharacter);
+		m_activeCharacter = nullptr;
+	}
+
+	if (type == CharacterType::BETA) {
+		m_activeCharacter = m_scene->addChild<Character>(m_beta, m_lift, m_camera);
+		m_activeCharacter->setSortKey(0);
+	}else {
+		m_activeCharacter = m_scene->addChild<CharacterSkinned>(m_girl, m_swordShape, m_lift, m_camera);
+		m_activeCharacter->setSortKey(-1);
+	}
+
+	m_activeCharacter->setPosition(spawnPos);
+	m_activeCharacter->setOrientation(spawnRot);
+	m_activeCharacter->OnOctreeSet(m_octree);
+	m_characterType = type;
 }

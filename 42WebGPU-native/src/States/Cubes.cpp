@@ -104,7 +104,7 @@ Cubes::~Cubes() {
 }
 
 void Cubes::fixedUpdate() {
-	Globals::physics->stepSimulation(PHYSICS_STEP);
+	Globals::physics->stepSimulation(PHYSICS_STEP);	
 }
 
 void Cubes::update() {

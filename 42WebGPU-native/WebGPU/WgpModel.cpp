@@ -52,7 +52,11 @@ void WgpModel::create(const AnimatedModel& model) {
 }
 
 void WgpModel::create(const Shape& shape) {
-	m_meshes.emplace_back(shape.getVertexBuffer(), shape.getIndexBuffer());
+	if (shape.getWeights().size() && shape.getJoints().size()) {
+		m_meshes.emplace_back(shape.getVertexBuffer(), shape.getIndexBuffer(), shape.getWeights(), shape.getJoints(), shape.getStride());
+	}else {
+		m_meshes.emplace_back(shape.getVertexBuffer(), shape.getIndexBuffer());
+	}
 	markForDelete();
 }
 

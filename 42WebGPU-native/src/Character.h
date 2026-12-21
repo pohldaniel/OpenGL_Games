@@ -1,8 +1,6 @@
 #pragma once
 
-#include <unordered_map>
 #include <engine/animation/AnimationController.h>
-#include <engine/input/Keyboard.h>
 #include <engine/scene/SceneNode.h>
 #include <engine/Camera.h>
 #include <Physics/Physics.h>
@@ -10,16 +8,7 @@
 
 class Lift;
 class KinematicCharacterController;
-
-
 class Character : public AnimatedEntity {
-
-	const float MOVE_FORCE = 0.2f;
-	const float INAIR_MOVE_FORCE = 0.06f;
-	const float BRAKE_FORCE = 0.2f;
-	const float JUMP_FORCE = 7.0f;
-	const float YAW_SENSITIVITY = 0.1f;
-	const float INAIR_THRESHOLD_TIME = 0.1f;
 
 	struct MovingData {
 		MovingData() : m_node(nullptr) {}
@@ -54,23 +43,32 @@ class Character : public AnimatedEntity {
 public:
 
 	Character(const AnimatedModel& ainamtedModel, Lift* lift, Camera& camera);
-	~Character();
+	virtual ~Character();
 
 	void update(const float dt) override;
-	void fixedUpdate(float fdt);
+	void fixedUpdate(float fdt) override;
 	void fixedPostUpdate(float fdt);
+	virtual void handleCollisionWeapon(btCollisionObject* collisionObject);
+
 	void handleCollision(btCollisionObject* collisionObject);
 	void handleCollisionButton(btCollisionObject* collisionObject);
+
 	void processCollision();
 	void beginCollision();
 	void endCollision();
 
-	//void rotate(const float pitch, const float yaw, const float roll);
-
-	//const Vector3f& getWorldPosition() const;
 	const btVector3 getBtPosition() const;
+	void setPosition(const Vector3f& position) override;
+	void setOrientation(const Quaternion& orientation) override;
 
-private:
+protected:
+
+	const float MOVE_FORCE = 0.2f;
+	const float INAIR_MOVE_FORCE = 0.06f;
+	const float BRAKE_FORCE = 0.2f;
+	const float JUMP_FORCE = 7.0f;
+	const float YAW_SENSITIVITY = 0.1f;
+	const float INAIR_THRESHOLD_TIME = 0.1f;
 
 	void nodeOnMovingPlatform(SceneNode *node);
 
@@ -81,11 +79,9 @@ private:
 	bool m_isJumping;
 	bool m_jumpStarted;
 
-	//AnimationController* m_animationController;
 	KinematicCharacterController* m_kinematicController;
 
 	MovingData m_movingData[2];
-	//AnimationNode* m_animationNode;
 	CharacterTriggerCallback m_characterTriggerResult;
 	CharacterTriggerCallbackButton m_characterTriggerResultButton;
 	Lift* m_lift;

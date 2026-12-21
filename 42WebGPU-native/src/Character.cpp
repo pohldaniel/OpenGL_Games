@@ -1,4 +1,4 @@
-#include <iostream>
+#include <engine/input/Keyboard.h>
 #include <engine/scene/AnimationNode.h>
 
 #include "Character.h"
@@ -15,11 +15,6 @@ Character::Character(const AnimatedModel& ainamtedModel, Lift* lift, Camera& cam
 	m_jumpStarted(false),
 	camera(camera) {
 
-	//setUpdateSilent(false); 
-
-	m_kinematicController = new KinematicCharacterController(nullptr, Physics::collisiontypes::CHARACTER, Physics::collisiontypes::FLOOR);
-	m_kinematicController->setUserPointer(this);
-
 	m_kinematicController = new KinematicCharacterController(nullptr, Physics::collisiontypes::CHARACTER, Physics::collisiontypes::FLOOR);
 	m_kinematicController->setUserPointer(this);
 	m_lift = lift;
@@ -30,12 +25,22 @@ Character::~Character() {
 	delete m_animationController;
 }
 
-/*const Vector3f& Character::getWorldPosition() const {
-	return getWorldPosition();
-}*/
-
 const btVector3 Character::getBtPosition() const {
 	return m_kinematicController->getBtPosition();
+}
+
+void Character::setPosition(const Vector3f& position) {
+	SceneNode::setPosition(position);
+	if (m_kinematicController) {
+		m_kinematicController->setPosition(position + Vector3f(0.0f, 0.84f, 0.0f));
+	}
+}
+
+void Character::setOrientation(const Quaternion& orientation) {
+	SceneNode::setOrientation(orientation);
+	if (m_kinematicController) {
+		m_kinematicController->setOrientation(orientation);
+	}
 }
 
 void Character::update(const float dt) {
@@ -87,8 +92,8 @@ void Character::fixedUpdate(float fdt) {
 				m_kinematicController->jump();
 
 				m_animationController->stopLayer(0);
-				m_animationController->playExclusive("jump_start", 0, false, 0.2f);
-				m_animationController->setTime("jump_start", 0);
+				m_animationController->playExclusive("beta_jump_start", 0, false, 0.2f);
+				m_animationController->setTime("beta_jump_start", 0);
 			}
 		}else{
 			m_okToJump = true;
@@ -97,9 +102,9 @@ void Character::fixedUpdate(float fdt) {
 
 	if (!m_onGround || m_jumpStarted){
 		if (m_jumpStarted){
-			if (m_animationController->isAtEnd("jump_start")){
-				m_animationController->playExclusive("jump_loop", 0, true, 0.3f);
-				m_animationController->setTime("jump_loop", 0);
+			if (m_animationController->isAtEnd("beta_jump_start")){
+				m_animationController->playExclusive("beta_jump_loop", 0, true, 0.3f);
+				m_animationController->setTime("beta_jump_loop", 0);
 				m_jumpStarted = false;
 			}
 		}else{
@@ -112,7 +117,7 @@ void Character::fixedUpdate(float fdt) {
 			//float slopeDot = result.normal_.DotProduct(Vector3(0.0f, 1.0f, 0.0f));
 
 			if (result.distance > 0.7f) {
-				m_animationController->playExclusive("jump_loop", 0, true, 0.2f);
+				m_animationController->playExclusive("beta_jump_loop", 0, true, 0.2f);
 			}
 			//else if (result.body_ == NULL)
 			//{
@@ -122,9 +127,9 @@ void Character::fixedUpdate(float fdt) {
 	}else{
 		// Play walk animation if moving on ground, otherwise fade it out
 		if ((softGrounded) && !moveDir.compare(Vector3f::ZERO, EPSILON)){
-			m_animationController->playExclusive("run", 0, true, 0.2f);
+			m_animationController->playExclusive("beta_run", 0, true, 0.2f);
 		}else{
-			m_animationController->playExclusive("idle", 0, true, 0.2f);
+			m_animationController->playExclusive("beta_idle", 0, true, 0.2f);
 		}
 	}
 }
@@ -171,6 +176,10 @@ void Character::handleCollision(btCollisionObject* collisionObject) {
 void Character::handleCollisionButton(btCollisionObject* collisionObject) {
 	m_characterTriggerResultButton.currentCollision = std::make_pair(nullptr, nullptr);
 	Physics::GetDynamicsWorld()->contactPairTest(m_kinematicController->getPairCachingGhostObject(), collisionObject, m_characterTriggerResultButton);
+}
+
+void Character::handleCollisionWeapon(btCollisionObject* collisionObject) {
+
 }
 
 void Character::beginCollision() {

@@ -849,18 +849,15 @@ void wgpProcessQueue() {
 
 	std::atomic<bool> done{ false };
 	WGPUQueueWorkDoneCallbackInfo callbackInfo = {};
-	callbackInfo.mode = WGPUCallbackMode_AllowProcessEvents;
-	callbackInfo.callback = [](WGPUQueueWorkDoneStatus status, WGPUStringView message, void* userdata1, void* userdata2) {
-		auto* flag = static_cast<std::atomic<bool>*>(userdata1);
-		flag->store(true);
+	callbackInfo.mode = WGPUCallbackMode_WaitAnyOnly;
+	callbackInfo.callback = [](WGPUQueueWorkDoneStatus, WGPUStringView, void* userdata1, void*) {
+		static_cast<std::atomic<bool>*>(userdata1)->store(true);
 	};
 	callbackInfo.userdata1 = &done;
 
-	wgpuQueueOnSubmittedWorkDone(wgpContext.queue, callbackInfo);
-	while(!done.load()) {
-		wgpuDeviceTick(wgpContext.device);
-		wgpuInstanceProcessEvents(wgpContext.instance);
-	}
+	WGPUFuture future = wgpuQueueOnSubmittedWorkDone(wgpContext.queue, callbackInfo);
+	WGPUFutureWaitInfo waitInfo = { future, false };
+	wgpuInstanceWaitAny(wgpContext.instance, 1, &waitInfo, 2000000000ULL);
 }
 
 void wgpSetSurfaceColorFormat(WGPUTextureFormat textureFormat) {

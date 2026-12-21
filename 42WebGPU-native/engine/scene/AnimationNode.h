@@ -26,6 +26,7 @@ public:
 	const Matrix4f* getSkinMatrices() const;
 	unsigned short getNumBones() const;
 	void setUpdateSilent(bool updateSilent);
+	BoneNode* getRootBone();
 
 protected:
 

@@ -17,6 +17,7 @@ public:
 	~Shape();
 
 	void fromBuffer(const std::vector<float>& vertexBuffer, const std::vector<unsigned int>& indexBuffer, unsigned int stride);
+	void fromBuffer(const std::vector<float>& vertexBuffer, const std::vector<unsigned int>& indexBuffer, unsigned int stride, const std::vector<std::array<float, 4>>& weights, const std::vector<std::array<unsigned int, 4>>& joints);
 
 	void buildCube(const std::array<float, 3>& position = { -1.0f, -1.0f, -1.0f }, const std::array<float, 3>& size = { 2.0f, 2.0f, 2.0f }, unsigned int uResolution = 1u, unsigned int vResolution = 1u, bool generateTexels = true, bool generateNormals = true, bool generateTangents = false);
 	void buildSphere(const std::array<float, 3>& position = { 0.0f, 0.0f, 0.0f }, float radius = 1.0f, float randomness = 0.0f, unsigned int uResolution = 49u, unsigned int vResolution = 49u, bool generateTexels = true, bool generateNormals = true, bool generateTangents = false);
@@ -32,12 +33,16 @@ public:
 
 	const std::vector<float>& getVertexBuffer() const;
 	const std::vector<unsigned int>& getIndexBuffer() const;
+	const std::vector<std::array<unsigned int, 4>>& getJoints() const;
+	const std::vector<std::array<float, 4>>& getWeights() const;
 	unsigned int getStride() const;
 	const std::array<float, 3>& getMin() const;
 	const std::array<float, 3>& getMax() const;
 
 	std::vector<float>& vertexBuffer() const;
 	std::vector<unsigned int>& indexBuffer() const;
+	std::vector<std::array<unsigned int, 4>>& joints() const;
+	std::vector<std::array<float, 4>>& weights() const;
 
 	void flatShading();
 	void rewind();
@@ -47,11 +52,13 @@ public:
 	void rotate(float pitch, float yaw, float roll);
 	void translate(float dx, float dy, float dz);
 	void calculateMinMax();
-
+			
 private:
 
 	mutable std::vector<unsigned int> m_indexBuffer;
 	mutable std::vector<float> m_vertexBuffer;
+	mutable std::vector<std::array<unsigned int, 4>> m_joints;
+	mutable std::vector<std::array<float, 4>> m_weights;
 	unsigned int m_stride;
 	std::array<float, 3> m_min;
 	std::array<float, 3> m_max;

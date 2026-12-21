@@ -82,64 +82,59 @@ void AnimationController::update(float dt) {
 }
 
 //fades from the current Animmation to the target with fadetime uses fadeOut for fading back
-void AnimationController::fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime) {
-	const Animation& animation = AnimationManager::Get().getAnimation(target);
+bool AnimationController::fadeAndPlay(const std::string& target, float fadeInTime, float fadeBackTime) {
 	float _fadeBackTime = (fadeBackTime > 0.0f) ? fadeBackTime : fadeInTime;
+	return playInternal(target, 0, true, fadeInTime, _fadeBackTime, true);
+}
+
+bool AnimationController::play(const std::string& name, unsigned char layer, bool looped, float fadeInTime) {
+	return playInternal(name, layer, looped, fadeInTime, fadeInTime, false);
+}
+
+bool AnimationController::playExclusive(const std::string& name, unsigned char layer, bool looped, float fadeTime, float fadeBackTime) {
+	float _fadeBackTime = (fadeBackTime >= 0.0f) ? fadeBackTime : fadeTime;
+	return playInternal(name, layer, looped, fadeTime, _fadeBackTime, true);
+}
+
+bool AnimationController::playInternal(const std::string& name, unsigned char layer, bool looped, float fadeInTime, float fadeBackTime, bool exclusive) {
+	if (name.empty())
+		return false;
+
+	const Animation& animation = AnimationManager::Get().getAnimation(name);
 
 	bool found = false;
 	for (AnimationControl& control : m_animationControls) {
+		AnimationState* state = getAnimationState(control.m_name);
+		if (!state)
+			continue;
+
 		if (control.m_name == animation.m_animationName) {
+			state->setBlendLayer(layer);
+			state->setLooped(looped);
 			control.m_targetWeight = 1.0f;
 			control.m_fadeTime = fadeInTime;
 			found = true;
-		}
-		else {
+		}else if (exclusive && state->getBlendLayer() == layer) {
 			control.m_targetWeight = 0.0f;
-			control.m_fadeTime = _fadeBackTime;
+			control.m_fadeTime = fadeBackTime;
 		}
 	}
 
 	if (!found) {
-		AnimationState* state = addAnimationStateFront(animation, fadeInTime, 1.0f, true, 0.0f, 0.0f);
-	}
-}
-
-void AnimationController::playExclusive(const std::string& name, unsigned char layer, bool looped, float fadeTime, float fadeBackTime) {
-	const Animation& animation = AnimationManager::Get().getAnimation(name);
-	float _fadeBackTime = (fadeBackTime >= 0.0f) ? fadeBackTime : fadeTime;
-	fadeAndPlay(animation.m_animationName, fadeTime, _fadeBackTime);
-
-	if (AnimationState* state = getAnimationState(animation.m_animationName)) {
-		state->setBlendLayer(layer);
-		state->setLooped(looped);
-	}
-}
-
-bool AnimationController::play(const std::string& name, bool looped, float fadeInTime) {
-	const Animation& animation = AnimationManager::Get().getAnimation(name);
-
-	unsigned index;
-	AnimationState* state;
-	findAnimation(animation.m_animationName, index, state);
-
-	if (!state) {
-		state = m_animatable->addAnimationState(animation);
-
+		AnimationState* state = m_animatable->addAnimationState(animation);
 		if (!state)
 			return false;
-		state->setWeight(0.0f);
-		state->setLooped(looped);
-	}
 
-	if (index == UINT_MAX) {
+		state->setBlendLayer(layer);
+		state->setLooped(looped);
+		state->setWeight(fadeInTime > 0.0f ? 0.0f : 1.0f);
 
 		AnimationControl newControl;
 		newControl.m_name = animation.m_animationName;
+		newControl.m_targetWeight = 1.0f;
+		newControl.m_fadeTime = fadeInTime;
 		m_animationControls.push_back(newControl);
-		index = m_animationControls.size() - 1;
 	}
-	m_animationControls[index].m_targetWeight = 1.0f;
-	m_animationControls[index].m_fadeTime = fadeInTime;
 
 	return true;
 }
@@ -165,6 +160,11 @@ void AnimationController::setTime(const std::string& name, float time) {
 
 	time = Math::Clamp(time, 0.0f, state->getLength());
 	state->setTime(time);
+}
+
+float AnimationController::getTime(const std::string& name) const {
+	AnimationState* state = getAnimationState(name);
+	return state ? state->getTime() : 0.0f;
 }
 
 bool AnimationController::isAtEnd(const std::string& name) const {
@@ -221,8 +221,6 @@ void AnimationController::removeAnimationState(AnimationState* state) {
 }
 
 void AnimationController::findAnimation(const std::string& name, unsigned& index, AnimationState*& state) const {
-	std::string animationName;
-	
 	state = getAnimationState(name);
 	
 	index = UINT_MAX;

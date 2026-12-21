@@ -90,18 +90,7 @@ void DebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURen
 
     WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &rndrPssDscrptor);
 
-    if (!m_lineVertices.empty()) {
-        /*if (m_lineVertices.size() > m_maxLineVertices) {
-            m_maxLineVertices = m_lineVertices.size() * 2;
-            wgpuBufferDestroy(m_lineBuffer);
-            wgpuBufferRelease(m_lineBuffer);
-
-            WGPUBufferDescriptor desc = {};
-            desc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
-            desc.size = m_maxLineVertices * sizeof(DebugVertex);
-            m_lineBuffer = wgpuDeviceCreateBuffer(m_device, &desc);
-        }*/
-
+    if (!m_lineVertices.empty()) {        
         uint64_t writeSize = m_lineVertices.size() * sizeof(DebugVertex);
         wgpuQueueWriteBuffer(wgpContext.queue, m_lineBuffer, 0, m_lineVertices.data(), writeSize);
 
@@ -112,18 +101,7 @@ void DebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURen
 
     }
 
-    if (!m_triangleVertices.empty()) {
-        /*if (m_triangleVertices.size() > m_maxTriangleVertices) {
-            m_maxTriangleVertices = m_triangleVertices.size() * 2;
-            wgpuBufferDestroy(m_triangleBuffer);
-            wgpuBufferRelease(m_triangleBuffer);
-
-            WGPUBufferDescriptor desc = {};
-            desc.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
-            desc.size = m_maxTriangleVertices * sizeof(DebugVertex);
-            m_triangleBuffer = wgpuDeviceCreateBuffer(m_device, &desc);
-        }*/
-
+    if (!m_triangleVertices.empty()) {        
         uint64_t writeSize = m_triangleVertices.size() * sizeof(DebugVertex);
         wgpuQueueWriteBuffer(wgpContext.queue, m_triangleBuffer, 0, m_triangleVertices.data(), writeSize);
 
@@ -134,7 +112,6 @@ void DebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURen
     }
     wgpuRenderPassEncoderEnd(renderPassEncoder);
     wgpuRenderPassEncoderRelease(renderPassEncoder);
-
     m_lineVertices.clear();
     m_triangleVertices.clear();
 }

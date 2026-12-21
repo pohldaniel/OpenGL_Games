@@ -189,6 +189,11 @@ void KinematicCharacterController::setPosition(const Vector3f& position) {
 	setTransform(m_position, m_rotation);
 }
 
+void KinematicCharacterController::setOrientation(const Quaternion& orientation) {
+	m_rotation = orientation;
+	setTransform(m_position, m_rotation);
+}
+
 void KinematicCharacterController::setLinearVelocity(const Vector3f& velocity) {
 	m_kinematicCharacterController->setLinearVelocity(Physics::VectorFrom(velocity));
 }

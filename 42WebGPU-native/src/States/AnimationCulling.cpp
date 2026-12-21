@@ -111,6 +111,9 @@ AnimationCulling::~AnimationCulling() {
 	AnimatedEntity::DestroySkinBuffer();
 	m_uniformBuffer.markForDelete();
 
+	wgpuBindGroupRelease(m_bindGroup);
+	m_bindGroup = nullptr;
+
 	delete m_scene;
 	delete m_octree;
 

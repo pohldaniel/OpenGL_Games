@@ -16,6 +16,7 @@ public:
 	void setWalkDirection(const Vector3f& walkDir);
 	void setUserPointer(void* userPointer);
 	void setPosition(const Vector3f& position);
+	void setOrientation(const Quaternion& orientation);
 
 	const Vector3f& getPosition() const;
 	const btVector3 getBtPosition() const;
@@ -23,6 +24,7 @@ public:
 	const btQuaternion getBtRotation() const;
 	const Vector3f getLinearVelocity() const;
 	void setTransform(const Vector3f& position, const Quaternion& rotation);
+
 	const btTransform& getTransform() const;
 	void getTransform(Vector3f& position, Quaternion& rotation);
 	btPairCachingGhostObject* getPairCachingGhostObject() const;

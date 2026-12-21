@@ -153,8 +153,7 @@ public:
 	unsigned int& stride() const;
 	Bone& bone(size_t index = 0u) const;
 	Bone**& bones() const;
-	mutable std::vector<BoneDescription> m_boneDescriptions;
-
+	
 private:
 
 	AnimatedModel* m_model;
@@ -167,7 +166,7 @@ private:
 	std::vector<std::string> m_boneList;
 	mutable std::vector<std::array<float, 4>> m_weights;
 	mutable std::vector<std::array<unsigned int, 4>> m_joints;
-	
+	mutable std::vector<BoneDescription> m_boneDescriptions;
 
 	mutable short m_materialIndex;
 	mutable short m_textureIndex;

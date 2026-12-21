@@ -743,6 +743,7 @@ void Menu::fixedUpdate() {
 }
 
 void Menu::update() {
+	//Physics::DebugPrintObjects();
 	LoadingManager::Get().update();
 	Mouse& mouse = Mouse::instance();
 	if(!ImGui::GetIO().WantCaptureMouse)

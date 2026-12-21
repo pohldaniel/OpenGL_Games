@@ -241,3 +241,7 @@ unsigned short AnimationNode::getNumBones() const {
 void AnimationNode::setUpdateSilent(bool updateSilent) {
 	m_updateSilent = updateSilent;
 }
+
+BoneNode* AnimationNode::getRootBone() {
+	return m_rootBone;
+}

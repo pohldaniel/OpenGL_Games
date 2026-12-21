@@ -27,8 +27,9 @@ struct Uniforms {
 
 @group(0) @binding(0) var<uniform> uniforms : Uniforms;
 @group(0) @binding(1) var<storage, read> modelMatrices : array<mat4x4<f32>>;
-@group(0) @binding(2) var smplr: sampler;
-@group(0) @binding(3) var texture: texture_2d<f32>;
+
+@group(1) @binding(0) var smplr: sampler;
+@group(1) @binding(1) var texture: texture_2d<f32>;
 
 @vertex
 fn vs_main(in : VertexInput, @builtin(instance_index) instanceIdx : u32) -> VertexOutput {
@@ -43,5 +44,6 @@ fn vs_main(in : VertexInput, @builtin(instance_index) instanceIdx : u32) -> Vert
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-	return textureSample(texture, smplr, in.texcoord);
+	let texColor = textureSample(texture, smplr, in.texcoord);
+    return texColor * in.color;
 }

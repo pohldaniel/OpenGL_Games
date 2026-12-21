@@ -498,6 +498,9 @@
     <ClCompile Include="src\SplinePlatform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\CharacterSkinned.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\input\ApplicationEventListener.h">
@@ -975,6 +978,9 @@
       <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="src\SplinePlatform.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\CharacterSkinned.h">
       <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>

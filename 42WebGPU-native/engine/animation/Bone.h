@@ -35,6 +35,7 @@ public:
 	const Quaternion& getOrientation() const override;
 	const Vector3f& getScale() const override;
 	const std::string& getName() const override;
+	Bone* findChild(const std::string& name, bool recursive) const override;
 
 	bool isRootBone() const;
 	void setHasParent(bool hasParent);
@@ -46,8 +47,7 @@ public:
 protected:
 
 	void OnTransformChanged();	
-	Bone* findChild(const std::string& name, bool recursive) const override;
-
+	
 private:
 	
 	Bone* addChild(Bone* node);
