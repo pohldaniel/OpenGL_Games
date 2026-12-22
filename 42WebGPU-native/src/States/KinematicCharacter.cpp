@@ -272,7 +272,7 @@ void KinematicCharacter::fixedUpdate() {
 	m_activeCharacter->endCollision();
 
 	m_activeCharacter->fixedPostUpdate(m_fdt);
-	Globals::physics->stepSimulation(m_fdt);
+	Globals::physics->stepSimulation(m_fdt);	
 }
 
 void KinematicCharacter::update() {

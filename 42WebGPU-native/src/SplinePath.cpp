@@ -2,7 +2,6 @@
 #include <WebGPU/WgpDebugRenderer.h>
 #include "SplinePath.h"
 
-
 template<class T>
 void safe_insert(std::vector<T>& vec, const size_t pos, const T arg){
 	if (vec.size() <= pos) vec.resize(pos);
@@ -25,7 +24,7 @@ SplinePath::SplinePath() :
 	controlledIdAttr_(0),
 	controlledNode_(nullptr)
 {
-	//UpdateNodeIds();
+
 }
 
 void SplinePath::ApplyAttributes(){
@@ -39,7 +38,6 @@ void SplinePath::AddControlPoint(SceneNode* point, unsigned index){
 	safe_insert(controlPoints_, index, point);
 	spline_.AddKnot(point->getWorldPosition(), index);
 
-	//UpdateNodeIds();
 	CalculateLength();
 }
 
@@ -55,7 +53,6 @@ void SplinePath::RemoveControlPoint(SceneNode* point){
 		}
 	}
 
-	//UpdateNodeIds();
 	CalculateLength();
 }
 
@@ -67,7 +64,6 @@ void SplinePath::ClearControlPoints(){
 	controlPoints_.clear();
 	spline_.Clear();
 
-	//UpdateNodeIds();
 	CalculateLength();
 }
 
@@ -183,18 +179,6 @@ void SplinePath::OnNodeSetEnabled(SceneNode* point){
 	CalculateLength();
 }
 
-/*void SplinePath::UpdateNodeIds(){
-	unsigned numInstances = controlPoints_.size();
-
-	controlPointIdsAttr_.clear();
-	controlPointIdsAttr_.push_back(numInstances);
-
-	for (unsigned i = 0; i < numInstances; ++i){
-		SceneNodeLC* node = controlPoints_[i];
-		controlPointIdsAttr_.push_back(node ? node->Id() : 0);
-	}
-}*/
-
 void SplinePath::CalculateLength(){
 	if (spline_.GetKnots().size() <= 0)
 		return;
@@ -204,7 +188,7 @@ void SplinePath::CalculateLength(){
 	Vector3f a = spline_.GetKnot(0);
 	for (float f = 0.000f; f <= 1.000f; f += 0.001f){
 		Vector3f b = spline_.GetPoint(f);
-		length_ += fabs((a - b).length());
+		length_ += (a - b).length();
 		a = b;
 	}
 }

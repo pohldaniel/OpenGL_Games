@@ -51,7 +51,6 @@ protected:
 
 private:
 
-	//void UpdateNodeIds();
 	void CalculateLength();
 
 	Spline spline_;
