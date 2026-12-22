@@ -27,7 +27,7 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 
 	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
 	m_camera.perspective(45.0f, aspect, 0.1f, 1000.0f);
-	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
+	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, 1000.0f, -1000.0f);
 	m_camera.lookAt(Vector3f(0.0f, 5.0f, -60.0f) + Vector3f(0.0f, 0.0f, m_distance), Vector3f(0.0f, 5.0f, -60.0f), Vector3f(0.0f, 1.0f, 0.0f));
 	m_camera.setRotationSpeed(m_rotationSpeed);
 	m_camera.setMovingSpeed(15.0f);
@@ -150,7 +150,7 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 		.build();
 
 	m_bindGroupArmor = wgpContext.createRenderBindGroup("RP_ANIMATION", 1u)
-		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_CLAMP))
+		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_REPEAT))
 		.bindTextureView(1u, m_wgpTextureGirl.getTextureView())
 		.build();
 
@@ -438,7 +438,7 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
 	wgpuRenderPassEncoderRelease(renderPassEncoder);
 
 	if (m_debugTree) {
-		m_octree->OnDebug(OCTREE_DEBUG_NODES | OCTREE_DEBUG_OCTANTS);		
+		m_octree->OnDebug(OCTREE_DEBUG_NODES | OCTREE_DEBUG_OCTANTS);
 	}
 
 	if (m_overview) 
