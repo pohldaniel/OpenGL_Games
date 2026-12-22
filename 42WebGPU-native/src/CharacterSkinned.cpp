@@ -6,7 +6,6 @@
 #include "CharacterSkinned.h"
 #include "KinematicCharacterController.h"
 #include "Lift.h"
-#include "Globals.h"
 
 CharacterSkinned::CharacterSkinned(const AnimatedModel& ainamtedModel, const Shape& swordShape, Lift* lift, Camera& camera) :
 	Character(ainamtedModel, lift, camera),
@@ -186,7 +185,7 @@ void CharacterSkinned::processWeaponAction(bool equip, bool lMouseB) {
 			m_weaponActionAnim = "girl_unsheath";
 			m_animationController->play(m_weaponActionAnim, WeaponLayer, false, 0.0f);
 			m_animationController->setTime(m_weaponActionAnim, 0.0f);
-
+			
 			auto swordPtr = m_swordLocatorNode->detachChild(m_sword);
 			m_rightHandLocatorNode->attachChild(std::move(swordPtr));
 			m_sword->OnTransformChanged();

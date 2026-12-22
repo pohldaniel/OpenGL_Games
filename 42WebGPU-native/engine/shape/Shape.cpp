@@ -77,8 +77,6 @@ void Shape::fromBuffer(const std::vector<float>& vertexBuffer, const std::vector
 
 	m_joints.reserve(weights.size());
 	std::copy(joints.begin(), joints.end(), std::back_inserter(m_joints));
-
-	calculateMinMax();
 }
 
 void Shape::buildCube(const std::array<float, 3>& position, const std::array<float, 3>& size, unsigned int uResolution, unsigned int vResolution, bool generateTexels, bool generateNormals, bool generateTangents) {

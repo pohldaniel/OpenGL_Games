@@ -65,6 +65,7 @@ private:
 	std::vector<AnimatedEntity*> m_entities;
 
 	WgpBuffer m_uniformBuffer;
-	WGPUBindGroup m_bindGroup;
+	WGPUBindGroup m_bindGroup, m_bindGroupBlue;
 	WgpModel m_wgpModel;
+	WgpTexture m_wgpTextureBlue;
 };

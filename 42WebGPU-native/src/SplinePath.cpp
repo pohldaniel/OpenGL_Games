@@ -1,5 +1,4 @@
-#include <engine/scene/OctreeNode.h>
-#include <engine/octree/Octree.h>
+#include <array>
 #include <WebGPU/WgpDebugRenderer.h>
 #include "SplinePath.h"
 

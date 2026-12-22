@@ -5,7 +5,6 @@
 #include "KinematicCharacterController.h"
 #include "MovingPlatform.h"
 #include "Lift.h"
-#include "Globals.h"
 
 Character::Character(const AnimatedModel& ainamtedModel, Lift* lift, Camera& camera) :
     AnimatedEntity(ainamtedModel),

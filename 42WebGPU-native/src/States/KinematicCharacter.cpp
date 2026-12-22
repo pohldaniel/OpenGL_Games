@@ -29,7 +29,6 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 	m_camera.perspective(45.0f, aspect, 0.1f, 1000.0f);
 	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
 	m_camera.lookAt(Vector3f(0.0f, 5.0f, -60.0f) + Vector3f(0.0f, 0.0f, m_distance), Vector3f(0.0f, 5.0f, -60.0f), Vector3f(0.0f, 1.0f, 0.0f));
-	m_camera.lookAt(Vector3f(0.0f, 10.0f, 25.0f), Vector3f(0.0f, 2.0f, 0.0f) + Vector3f(0.0f, 0.0f, -1.0f), Vector3f(0.0f, 1.0f, 0.0f));
 	m_camera.setRotationSpeed(m_rotationSpeed);
 	m_camera.setMovingSpeed(15.0f);
 	m_camera.setDistance(m_distance);
@@ -102,6 +101,7 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBufferDummy.getBuffer(), 0, &m_uniforms, sizeof(Uniforms));
 
 	m_storageBuffer.createBuffer(200u * sizeof(Matrix4f), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
+	AnimatedEntity::InitSkinBuffer(wgpContext.device);
 
 	wgpContext.setClearColor({ 0.494f, 0.686f, 0.796f, 1.0f });
 	wgpContext.OnDraw = std::bind(&KinematicCharacter::OnDraw, this, std::placeholders::_1, std::placeholders::_2);
@@ -362,7 +362,7 @@ void KinematicCharacter::update() {
 	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBufferDummy.getBuffer(), 0u, &m_uniforms, sizeof(Uniforms));
 
 	if (m_debugPhysic) {
-		Matrix4f viewProjection = m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
+		Matrix4f viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
 		viewProjection.copy(Physics::DebugDrawer.getViewProjection());
 	}
 
@@ -692,7 +692,6 @@ void KinematicCharacter::createPhysics() {
 }
 
 void KinematicCharacter::createScene() {
-	AnimatedEntity::InitSkinBuffer(wgpContext.device);
 	m_scene = new SceneNode();
 	m_scene->setOnChildAdded([this](Node* newNode) {
 		if (auto* entity = dynamic_cast<AnimatedEntity*>(newNode)) {

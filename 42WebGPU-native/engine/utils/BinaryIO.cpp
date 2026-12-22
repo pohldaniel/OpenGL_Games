@@ -860,7 +860,6 @@ void Utils::Umd2IO::umd2ToBuffer(const char* path, std::array<float, 3> scale, s
 			else
 				boneName += metaData[0];
 		}
-
 		boneDescription.name = boneName;
 
 		file.read(metaData, sizeof(unsigned int));
@@ -1125,12 +1124,13 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 		}
 	}
 	else {
-		if (numElements & 1) {
-
-			vertexSize += sizeof(Vector3f);
+		if (numElements & 1) 
+		{
+			vertexSize += 3 * sizeof(float);
 		}
-		if (numElements & 2) {
-			vertexSize += sizeof(Vector3f);
+		if (numElements & 2) 
+		{
+			vertexSize += 3 * sizeof(float);
 		}
 		if (numElements & 4)
 		{
@@ -1138,27 +1138,27 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 		}
 		if (numElements & 8)
 		{
-			vertexSize += sizeof(Vector2f);
+			vertexSize += 2 * sizeof(float);
 		}
 		if (numElements & 16)
 		{
-			vertexSize += sizeof(Vector2f);
+			vertexSize += 2 * sizeof(float);
 		}
 		if (numElements & 32)
 		{
-			vertexSize += sizeof(Vector3f);
+			vertexSize += 3 * sizeof(float);
 		}
 		if (numElements & 64)
 		{
-			vertexSize += sizeof(Vector3f);
+			vertexSize += 3 * sizeof(float);
 		}
 		if (numElements & 128)
 		{
-			vertexSize += sizeof(Vector4f);
+			vertexSize += 4 * sizeof(float);
 		}
 		if (numElements & 256)
 		{
-			vertexSize += sizeof(Vector4f);
+			vertexSize += 4 * sizeof(float);
 		}
 		if (numElements & 512)
 		{
@@ -1203,7 +1203,7 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 		joints.push_back({ static_cast<unsigned int>(buffer[i + vertexSize - 4]),  static_cast<unsigned int>(buffer[i + vertexSize - 3]), static_cast<unsigned int>(buffer[i + vertexSize - 2]), static_cast<unsigned int>(buffer[i + vertexSize - 1]) });
 
 	}
-	delete buffer;
+	delete[] buffer;
 
 	// Num IndexBuffer
 	file.read(metaData, sizeof(unsigned int));
@@ -1225,7 +1225,7 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 		value[2].c[0] = buffer[i + 4]; value[2].c[1] = buffer[i + 5];
 		indexBuffer.push_back(value[0].shrt); indexBuffer.push_back(value[1].shrt); indexBuffer.push_back(value[2].shrt);
 	}
-	delete buffer;
+	delete[] buffer;
 
 	file.read(metaData, sizeof(unsigned int));
 	unsigned int numGeometries = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
@@ -1275,7 +1275,7 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 	boneDescriptions.resize(numBones);
 
 	for (size_t i = 0; i < numBones; ++i) {
-		BoneDescription& bone = boneDescriptions[i];
+		BoneDescription& boneDescription = boneDescriptions[i];
 
 		std::string boneName;
 		while (true) {
@@ -1286,10 +1286,10 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 				boneName += metaData[0];
 		}
 
-		bone.name = boneName;
+		boneDescription.name = boneName;
 
 		file.read(metaData, sizeof(unsigned int));
-		bone.parentIndex = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+		boneDescription.parentIndex = Utils::bytesToUIntLE(metaData[0], metaData[1], metaData[2], metaData[3]);
 
 		char* bufferBoneTrans = new char[48];
 
@@ -1298,7 +1298,7 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 		position[0].c[0] = bufferBoneTrans[0]; position[0].c[1] = bufferBoneTrans[1]; position[0].c[2] = bufferBoneTrans[2]; position[0].c[3] = bufferBoneTrans[3];
 		position[1].c[0] = bufferBoneTrans[4]; position[1].c[1] = bufferBoneTrans[5]; position[1].c[2] = bufferBoneTrans[6]; position[1].c[3] = bufferBoneTrans[7];
 		position[2].c[0] = bufferBoneTrans[8]; position[2].c[1] = bufferBoneTrans[9]; position[2].c[2] = bufferBoneTrans[10]; position[2].c[3] = bufferBoneTrans[11];
-		bone.initialPosition.set(position[0].flt, position[1].flt, position[2].flt);
+		boneDescription.initialPosition.set(position[0].flt, position[1].flt, position[2].flt);
 
 		file.read(bufferBoneTrans, 16);
 		Utils::UFloat orientation[4];
@@ -1306,14 +1306,14 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 		orientation[1].c[0] = bufferBoneTrans[4]; orientation[1].c[1] = bufferBoneTrans[5]; orientation[1].c[2] = bufferBoneTrans[6]; orientation[1].c[3] = bufferBoneTrans[7];
 		orientation[2].c[0] = bufferBoneTrans[8]; orientation[2].c[1] = bufferBoneTrans[9]; orientation[2].c[2] = bufferBoneTrans[10]; orientation[2].c[3] = bufferBoneTrans[11];
 		orientation[3].c[0] = bufferBoneTrans[12]; orientation[3].c[1] = bufferBoneTrans[13]; orientation[3].c[2] = bufferBoneTrans[14]; orientation[3].c[3] = bufferBoneTrans[15];
-		bone.initialRotation.set(orientation[1].flt, orientation[2].flt, orientation[3].flt, orientation[0].flt);
+		boneDescription.initialRotation.set(orientation[1].flt, orientation[2].flt, orientation[3].flt, orientation[0].flt);
 
 		file.read(bufferBoneTrans, 12);
 		Utils::UFloat scale[3];
 		scale[0].c[0] = bufferBoneTrans[0]; scale[0].c[1] = bufferBoneTrans[1]; scale[0].c[2] = bufferBoneTrans[2]; scale[0].c[3] = bufferBoneTrans[3];
 		scale[1].c[0] = bufferBoneTrans[4]; scale[1].c[1] = bufferBoneTrans[5]; scale[1].c[2] = bufferBoneTrans[6]; scale[1].c[3] = bufferBoneTrans[7];
 		scale[2].c[0] = bufferBoneTrans[8]; scale[2].c[1] = bufferBoneTrans[9]; scale[2].c[2] = bufferBoneTrans[10]; scale[2].c[3] = bufferBoneTrans[11];
-		bone.initialScale.set(scale[0].flt, scale[1].flt, scale[2].flt);
+		boneDescription.initialScale.set(scale[0].flt, scale[1].flt, scale[2].flt);
 
 		file.read(bufferBoneTrans, 48);
 		Utils::UFloat offset[12];
@@ -1332,7 +1332,7 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 		offset[10].c[0] = bufferBoneTrans[40]; offset[10].c[1] = bufferBoneTrans[41]; offset[10].c[2] = bufferBoneTrans[42]; offset[10].c[3] = bufferBoneTrans[43];
 		offset[11].c[0] = bufferBoneTrans[44]; offset[11].c[1] = bufferBoneTrans[45]; offset[11].c[2] = bufferBoneTrans[46]; offset[11].c[3] = bufferBoneTrans[47];
 
-		bone.offsetMatrix.set(offset[0].flt, offset[4].flt, offset[8].flt, 0.0f,
+		boneDescription.offsetMatrix.set(offset[0].flt, offset[4].flt, offset[8].flt, 0.0f,
 			offset[1].flt, offset[5].flt, offset[9].flt, 0.0f,
 			offset[2].flt, offset[6].flt, offset[10].flt, 0.0f,
 			offset[3].flt, offset[7].flt, offset[11].flt, 1.0f);
@@ -1344,7 +1344,7 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 
 		if (boneCollisionType & 1) {
 			file.read(metaData, sizeof(float));
-			bone.radius = Utils::bytesToFloatLE(metaData[0], metaData[1], metaData[2], metaData[3]);
+			boneDescription.radius = Utils::bytesToFloatLE(metaData[0], metaData[1], metaData[2], metaData[3]);
 			//if (bone.radius < BONE_SIZE_THRESHOLD * 0.5f)
 			//	bone.active = false;
 		}
@@ -1361,8 +1361,8 @@ void Utils::MdlIO::mdlToBuffer(const char* path, std::array<float, 3> scale, std
 			box[4].c[0] = bufferBox[16]; box[4].c[1] = bufferBox[17]; box[4].c[2] = bufferBox[18]; box[4].c[3] = bufferBox[19];
 			box[5].c[0] = bufferBox[20]; box[5].c[1] = bufferBox[21]; box[5].c[2] = bufferBox[22]; box[5].c[3] = bufferBox[23];
 
-			bone.boundingBox.min.set(box[0].flt, box[1].flt, box[2].flt);
-			bone.boundingBox.max.set(box[3].flt, box[4].flt, box[5].flt);
+			boneDescription.boundingBox.min.set(box[0].flt, box[1].flt, box[2].flt);
+			boneDescription.boundingBox.max.set(box[3].flt, box[4].flt, box[5].flt);
 			delete[] bufferBox;
 			//if (bone.boundingBox.getSize().length() < BONE_SIZE_THRESHOLD)
 			//	bone.active = false;
