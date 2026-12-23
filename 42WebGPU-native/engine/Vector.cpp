@@ -2562,7 +2562,7 @@ Matrix4f Matrix4f::Inverse(const Matrix4f &m) {
 	Matrix4f tmp;
 	float d = m.determinant();
 
-	if (fabsf(d) < 0.0001f) {
+	if (fabsf(d) < 1e-12f) {
 		tmp.identity();
 	}else {
 		d = 1.0f / d;

@@ -472,7 +472,6 @@ AnimationState* AnimatedModel::findAnimationState(const std::string& name) const
 }
 
 AnimationState* AnimatedModel::addAnimationState(const Animation& animation) {
-	//for (Mesh* mesh : m_meshes) {
 	AnimatedMesh* msh = static_cast<AnimatedMesh*>(m_meshes.front());
 	if (!msh->m_numBones)
 		return nullptr;
@@ -483,12 +482,10 @@ AnimationState* AnimatedModel::addAnimationState(const Animation& animation) {
 		
 	m_animationStates.push_back(std::make_shared<AnimationState>(animation, msh->m_rootBone));
 	OnAnimationOrderChanged();
-	//}
 	return m_animationStates.back().get();
 }
 
 AnimationState* AnimatedModel::addAnimationStateFront(const Animation& animation) {
-	//for (Mesh* mesh : m_meshes) {
 	AnimatedMesh* msh = static_cast<AnimatedMesh*>(m_meshes.front());
 	if (!msh->m_numBones)
 		return nullptr;
@@ -499,7 +496,6 @@ AnimationState* AnimatedModel::addAnimationStateFront(const Animation& animation
 
 	m_animationStates.insert(m_animationStates.begin(), std::make_shared<AnimationState>(animation, msh->m_rootBone));
 	OnAnimationOrderChanged();
-	//}
 	return m_animationStates.front().get();
 }
 

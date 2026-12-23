@@ -535,7 +535,7 @@ void KinematicCharacter::OnKeyUp(const Event::KeyboardEvent& event) {
 void KinematicCharacter::resize(int deltaW, int deltaH) {
 	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
 	m_camera.perspective(45.0f, aspect, 0.1f, 1000.0f);
-	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
+	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, 1000.0f, -1000.0f);
 }
 
 void KinematicCharacter::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {

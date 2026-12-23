@@ -53,22 +53,17 @@ void AnimationNode::OnAnimationOrderChanged() {
 }
 
 void AnimationNode::updateWorldBoundingBox() const {
-	if (boneDescriptions.size()) {
-		if (m_boneBoundingBoxDirty) {
-			BoundingBox tempBox;
-		
-			for (size_t i = 0; i < boneDescriptions.size(); ++i) {
-				if (boneDescriptions[i].active)
-					tempBox.merge(boneDescriptions[i].boundingBox.transformed(m_bones[i]->getWorldTransformation()));
+	if (!boneDescriptions.empty()) {
+		BoundingBox worldBox;
+
+		for (size_t i = 0; i < boneDescriptions.size(); ++i) {
+			if (boneDescriptions[i].active) {
+				worldBox.merge(boneDescriptions[i].boundingBox.transformed(m_bones[i]->getWorldTransformation()));
 			}
-
-			m_worldBoundingBox = tempBox;
-			m_boneBoundingBox = tempBox.transformed(Matrix4f::Inverse(getWorldTransformation()));
-			m_boneBoundingBoxDirty = false;
-
-		}else {
-			m_worldBoundingBox = m_boneBoundingBox.transformed(getWorldTransformation());
 		}
+
+		m_worldBoundingBox = worldBox;
+		m_boneBoundingBoxDirty = false;
 	}else {
 		m_worldBoundingBox = getLocalBoundingBox().transformed(getWorldTransformation());
 	}
@@ -142,11 +137,10 @@ void AnimationNode::createBones() {
 
 void AnimationNode::update(const float dt) {
 	if ((m_frameNumber && wasInView(*m_frameNumber)) || m_updateSilent) {
-		OnAnimationUpdate(dt);
-		
-		updateAnimation(dt);
-		OnBoundingBoxChanged();
+		OnAnimationUpdate(dt);	
+		updateAnimation(dt);	
 		updateSkinning();
+		OnBoundingBoxChanged();
 	}
 }
 

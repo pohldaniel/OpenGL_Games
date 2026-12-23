@@ -86,19 +86,6 @@ void OctreeNode::setLastFrameNumber(unsigned short lastFrameNumber) {
 	m_lastFrameNumber = lastFrameNumber; 
 }
 
-/*bool OctreeNode::wasInView() const {
-	return m_frameNumber ? wasInView(*m_frameNumber) : true;
-}
-
-bool OctreeNode::wasInView(unsigned short frameNumber) const {
-	if (frameNumber == 1 && m_lastFrameNumber == 0) return true;
-
-	unsigned short previousFrameNumber = frameNumber - 1;
-	if (!previousFrameNumber)
-		--previousFrameNumber;
-	return m_lastFrameNumber == previousFrameNumber;
-}*/
-
 bool OctreeNode::wasInView() const {
 	return m_frameNumber ? wasInView(*m_frameNumber) : true;
 }

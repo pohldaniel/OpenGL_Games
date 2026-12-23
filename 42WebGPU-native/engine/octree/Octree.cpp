@@ -359,7 +359,7 @@ void Octree::updateOctree() {
         if (m_occlusionQueries.size() > 1024) {
             std::sort(m_occlusionQueries.begin(), m_occlusionQueries.end(), [](const Octant* a, const Octant* b) {
                 return a->getLevel() > b->getLevel();
-                });
+            });
         }
     }
 
