@@ -22,6 +22,14 @@ public:
 		begin = end;
 	}
 
+	inline void offsetEnd(unsigned int offset) {
+		end = end + std::chrono::milliseconds(offset);
+	}
+
+	inline void offsetBegin(unsigned int offset) {
+		begin = begin - std::chrono::milliseconds(offset);
+	}
+
 	inline float resetSec() {
 		end = std::chrono::high_resolution_clock::now();
 		float elapsed_secs = std::chrono::duration_cast<std::chrono::duration<float>>(end - begin).count();

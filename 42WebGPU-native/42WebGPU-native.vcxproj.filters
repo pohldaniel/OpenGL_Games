@@ -480,9 +480,6 @@
     <ClCompile Include="src\MovingPlatform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\Character.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="src\KinematicCharacterController.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -498,8 +495,11 @@
     <ClCompile Include="src\SplinePlatform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\CharacterSkinned.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="src\Entities\Character.cpp">
+      <Filter>Source Files\Entities</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Entities\CharacterSkinned.cpp">
+      <Filter>Source Files\Entities</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -962,9 +962,6 @@
     <ClInclude Include="src\MovingPlatform.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\Character.h">
-      <Filter>Source Files</Filter>
-    </ClInclude>
     <ClInclude Include="src\KinematicCharacterController.h">
       <Filter>Source Files</Filter>
     </ClInclude>
@@ -980,8 +977,11 @@
     <ClInclude Include="src\SplinePlatform.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\CharacterSkinned.h">
-      <Filter>Source Files</Filter>
+    <ClInclude Include="src\Entities\Character.h">
+      <Filter>Source Files\Entities</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entities\CharacterSkinned.h">
+      <Filter>Source Files\Entities</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

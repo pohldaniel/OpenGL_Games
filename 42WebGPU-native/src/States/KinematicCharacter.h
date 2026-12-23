@@ -13,6 +13,8 @@
 #include <engine/ObjModel.h>
 
 #include <Entities/AnimatedEntity.h>
+#include <Entities/Character.h>
+#include <Entities/CharacterSkinned.h>
 #include <States/StateMachine.h>
 
 #include <WebGPU/WgpData.h>
@@ -20,8 +22,6 @@
 #include <WebGPU/WgpModel.h>
 
 #include "MovingPlatform.h"
-#include "Character.h"
-#include "CharacterSkinned.h"
 #include "Lift.h"
 #include "SplinePlatform.h"
 

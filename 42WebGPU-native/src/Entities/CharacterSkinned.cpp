@@ -16,6 +16,8 @@ CharacterSkinned::CharacterSkinned(const AnimatedModel& ainamtedModel, const Sha
 	m_characterTriggerResultWeapon(m_damageTimer), 
 	m_weaponDmgState(WeaponDmg_OFF) {
 
+	m_damageTimer.offsetBegin(500u);
+
 	m_weaponComboAnim.push_back("girl_slash_1");
 	m_weaponComboAnim.push_back("girl_slash_2");
 	m_weaponComboAnim.push_back("girl_slash_3");
@@ -54,22 +56,17 @@ CharacterSkinned::~CharacterSkinned() {
 void CharacterSkinned::fixedUpdate(float fdt) {
 	Keyboard &keyboard = Keyboard::instance();
 
-	// Update the in air timer. Reset if grounded
 	if (!m_onGround)
 		m_inAirTimer += fdt;
 	else
 		m_inAirTimer = 0.0f;
-	// When character has been in air less than 1/10 second, it's still interpreted as being on ground
+
 	bool softGrounded = m_inAirTimer < INAIR_THRESHOLD_TIME;
 
-	// Update movement & animation
 	const Quaternion& rot = getOrientation();
 	Vector3f moveDir = Vector3f::ZERO;
 	m_onGround = m_kinematicController->onGround();
-	// Velocity on the XZ plane
-	//const Vector3f velocity = m_kinematicController->GetLinearVelocity();
-	//Vector3f planeVelocity(velocity[0], 0.0f, velocity[2]);
-
+	
 	if (keyboard.keyDown(Keyboard::KEY_W))
 		moveDir += Vector3f::BACKWARD;
 	if (keyboard.keyDown(Keyboard::KEY_S))
@@ -102,18 +99,15 @@ void CharacterSkinned::fixedUpdate(float fdt) {
 		return;
 	}
 
-	// Normalize move vector so that diagonal strafing is not faster
 	if (moveDir.lengthSq() > 0.0f)
 		Vector3f::Normalize(moveDir);
 
-	// rotate movedir
 	m_curMoveDir = Quaternion::Rotate(rot, moveDir);
 
 	m_kinematicController->setWalkDirection(m_curMoveDir * (softGrounded ? MOVE_FORCE : INAIR_MOVE_FORCE));
 
 	if (softGrounded){
 		m_isJumping = false;
-		// Jump. Must release jump control between jumps
 		if (keyboard.keyDown(Keyboard::KEY_SPACE)){
 			m_isJumping = true;
 			if (m_okToJump){
@@ -150,7 +144,6 @@ void CharacterSkinned::fixedUpdate(float fdt) {
 			}
 		}
 	}else {
-		// Play walk animation if moving on ground, otherwise fade it out
 		if ((softGrounded) && !moveDir.compare(Vector3f::ZERO, EPSILON)) {
 			m_animationController->playExclusive("girl_run", 0, true, 0.2f);
 		}else {
@@ -167,8 +160,8 @@ void CharacterSkinned::fixedUpdate(float fdt) {
 void CharacterSkinned::update(const float dt) {
 	Keyboard &keyboard = Keyboard::instance();
 	Mouse &mouse = Mouse::instance();
-	m_equipWeapon = keyboard.keyPressed(Keyboard::KEY_Q) | m_equipWeapon;
-	m_lMouseB = mouse.buttonPressed(Mouse::BUTTON_LEFT) | m_lMouseB;
+	m_equipWeapon = keyboard.keyPressed(Keyboard::KEY_Q) || m_equipWeapon;
+	m_lMouseB = mouse.buttonPressed(Mouse::BUTTON_LEFT) || m_lMouseB;
 
 	AnimatedEntity::update(dt);
 	updateSwordTransform();
@@ -176,8 +169,6 @@ void CharacterSkinned::update(const float dt) {
 
 void CharacterSkinned::processWeaponAction(bool equip, bool lMouseB) {
 	m_queInput.update();
-
-	// eval state
 	switch (m_weaponActionState) {
 
 	case Weapon_Unequipped:
@@ -219,7 +210,6 @@ void CharacterSkinned::processWeaponAction(bool equip, bool lMouseB) {
 
 		if (lMouseB || !m_queInput.empty()) {
 			if (m_onGround) {
-				// reset input queue
 				m_queInput.reset();
 
 				m_weaponActionAnim = m_weaponComboAnim[m_comboAnimsIdx];

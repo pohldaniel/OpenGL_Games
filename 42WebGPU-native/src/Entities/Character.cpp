@@ -49,15 +49,12 @@ void Character::update(const float dt) {
 void Character::fixedUpdate(float fdt) {
 	Keyboard &keyboard = Keyboard::instance();
 
-	// Update the in air timer. Reset if grounded
 	if (!m_onGround)
 		m_inAirTimer += fdt;
 	else
 		m_inAirTimer = 0.0f;
-	// When character has been in air less than 1/10 second, it's still interpreted as being on ground
 	bool softGrounded = m_inAirTimer < INAIR_THRESHOLD_TIME;
 
-	// Update movement & animation
 	const Quaternion& rot = getOrientation();
 	Vector3f moveDir = Vector3f::ZERO;
 	m_onGround = m_kinematicController->onGround();
@@ -71,18 +68,15 @@ void Character::fixedUpdate(float fdt) {
 	if (keyboard.keyDown(Keyboard::KEY_D))
 		moveDir += Vector3f::RIGHT;
 
-	// Normalize move vector so that diagonal strafing is not faster
 	if (moveDir.lengthSq() > 0.0f)
 		Vector3f::Normalize(moveDir);
 
-	// rotate movedir
 	m_curMoveDir = Quaternion::Rotate(rot, moveDir);
 
 	m_kinematicController->setWalkDirection(m_curMoveDir * (softGrounded ? MOVE_FORCE : INAIR_MOVE_FORCE));
 
 	if (softGrounded){
 		m_isJumping = false;
-		// Jump. Must release jump control between jumps
 		if (keyboard.keyDown(Keyboard::KEY_SPACE)){
 			m_isJumping = true;
 			if (m_okToJump){
@@ -110,21 +104,15 @@ void Character::fixedUpdate(float fdt) {
 			const float maxDistance = 50.0f;
 			const float segmentDistance = 10.01f;
 			PhysicsRaycastResult result;
-
 			Physics::RaycastSingleSegmented(result, getPosition(), Vector3f::DOWN, maxDistance, segmentDistance, Physics::collisiontypes::RAY, Physics::collisiontypes::FLOOR);
-
-			//float slopeDot = result.normal_.DotProduct(Vector3(0.0f, 1.0f, 0.0f));
 
 			if (result.distance > 0.7f) {
 				m_animationController->playExclusive("beta_jump_loop", 0, true, 0.2f);
+			}else if (result.body == nullptr){
+			    // fall to death animation
 			}
-			//else if (result.body_ == NULL)
-			//{
-			//    // fall to death animation
-			//}
 		}
 	}else{
-		// Play walk animation if moving on ground, otherwise fade it out
 		if ((softGrounded) && !moveDir.compare(Vector3f::ZERO, EPSILON)){
 			m_animationController->playExclusive("beta_run", 0, true, 0.2f);
 		}else{
@@ -136,7 +124,6 @@ void Character::fixedUpdate(float fdt) {
 void Character::fixedPostUpdate(float fdt) {
 	if (m_movingData[0] == m_movingData[1]) {
 		Matrix4f delta = m_movingData[0].m_transform * m_movingData[1].m_transform.inverse();
-		// add delta
 		Vector3f kPos;
 		Quaternion kRot;
 		m_kinematicController->getTransform(kPos, kRot);
@@ -150,10 +137,8 @@ void Character::fixedPostUpdate(float fdt) {
 		camera.rotate(-deltaYaw * 1.0f / camera.getRotationSpeed(), 0.0f, kPos);	
 	}
 
-	// update node position
 	setPosition(m_kinematicController->getPosition());
 
-	// shift and clear
 	m_movingData[1] = m_movingData[0];
 	m_movingData[0].m_node = nullptr;
 }
