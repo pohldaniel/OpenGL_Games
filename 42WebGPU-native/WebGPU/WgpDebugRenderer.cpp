@@ -13,6 +13,9 @@ WgpDebugRenderer::~WgpDebugRenderer() {
 }
 
 void WgpDebugRenderer::init() {
+    if (m_trianglePipeline)
+        return;
+
     initPipelines();
     std::fill(std::begin(m_viewProjection), std::end(m_viewProjection), 0.0f);
 }

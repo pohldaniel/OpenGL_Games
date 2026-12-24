@@ -16,12 +16,16 @@ void AnimatedEntity::OnAnimationUpdate(const float dt) {
 }
 
 void AnimatedEntity::InitSkinBuffer(WGPUDevice device) {
-    SkinBuffer.createBuffer(MAX_ENTITIES * MAX_JOINTS * sizeof(Matrix4f), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
-    SkinMatrices.reserve(MAX_ENTITIES * MAX_JOINTS);
+    if (SkinMatrices.empty()) {
+        SkinBuffer.createBuffer(MAX_ENTITIES * MAX_JOINTS * sizeof(Matrix4f), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
+        SkinMatrices.reserve(MAX_ENTITIES * MAX_JOINTS);
+    }
 }
 
 void AnimatedEntity::DestroySkinBuffer() {
     SkinBuffer.cleanup();
+    SkinMatrices.clear();
+    SkinMatrices.shrink_to_fit();
 }
 
 WgpBuffer& AnimatedEntity::GetSkinBuffer() { 

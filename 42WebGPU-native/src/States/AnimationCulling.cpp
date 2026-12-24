@@ -12,6 +12,7 @@
 #include <engine/input/GamePad.h>
 
 #include <States/Menu.h>
+#include <States/KinematicCharacter.h>
 
 #include "Globals.h"
 #include "Application.h"
@@ -120,7 +121,7 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 AnimationCulling::~AnimationCulling() {
 	EventDispatcher::RemoveKeyboardListener(this);
 	EventDispatcher::RemoveMouseListener(this);
-	AnimatedEntity::DestroySkinBuffer();
+
 	m_uniformBuffer.markForDelete();
 	m_wgpTextureBlue.markForDelete();
 
@@ -133,8 +134,16 @@ AnimationCulling::~AnimationCulling() {
 	delete m_scene;
 	delete m_octree;
 
-	WgpDebugRenderer::Get().shutDown();
-	WorkQueue::Shutdown();
+	OnCleanSate();
+}
+
+void AnimationCulling::OnCleanSate() {
+	if (m_cleanState) {
+		WgpDebugRenderer::Get().shutDown();
+		WorkQueue::Shutdown();
+		AnimatedEntity::DestroySkinBuffer();
+		m_cleanState = false;
+	}
 }
 
 void AnimationCulling::fixedUpdate() {
@@ -325,6 +334,7 @@ void AnimationCulling::OnKeyDown(const Event::KeyboardEvent& event) {
 
 	if (event.keyCode == VK_ESCAPE) {
 		wgpCleanState();
+		m_cleanState = true;
 		m_isRunning = false;
 		m_machine.addStateAtBottom(new Menu(m_machine));
 	}

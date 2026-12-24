@@ -7,8 +7,8 @@
 #include "Application.h"
 #include "Globals.h"
 
-extern Clock Globals::clock = Clock();
-extern std::unique_ptr<Physics> Globals::physics = nullptr;
+Clock Globals::clock = Clock();
+std::unique_ptr<Physics> Globals::physics = nullptr;
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd) {
 
@@ -35,7 +35,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 	float deltaTime = 0.0f;
 	float fixedDeltaTime = 0.0f;
-	float physicsElapsedTime = 0.0;
+	float accumulator = 0.0;
 	Application application(deltaTime, fixedDeltaTime);
 
 	HWND hwnd = Application::GetWindow();
@@ -44,11 +44,11 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	Globals::clock.restart();
 
 	while (application.isRunning()) {
-		physicsElapsedTime += deltaTime;
-		while (physicsElapsedTime > PHYSICS_STEP) {
+		accumulator += deltaTime;
+		while (accumulator > PHYSICS_STEP) {
 			fixedDeltaTime = PHYSICS_STEP;			
 			application.fixedUpdate();
-			physicsElapsedTime -= PHYSICS_STEP;
+			accumulator -= PHYSICS_STEP;
 		}
 		
 		application.update();
