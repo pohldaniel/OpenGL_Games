@@ -36,7 +36,6 @@ T* IStateMachine<T>::addStateAtTop(T* state) {
 
 	m_states.push(state);
 	state->m_isActive = true;
-	state->OnInit();
 	return state;
 }
 
