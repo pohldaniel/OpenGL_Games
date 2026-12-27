@@ -1,4 +1,3 @@
-#include <iostream>
 #include "CollisionEntity.h"
 
 CollisionEntity::CollisionEntity(btCollisionObject* collisionObject) : CollisionNode(collisionObject){
@@ -32,5 +31,5 @@ void CollisionEntity::fixedUpdate(float fdt) {
 
     const Vector3f& pos = getPosition();
     const Quaternion& rot = getOrientation();
-    m_collisionObject->setWorldTransform(Physics::BtTransform(pos, rot));
+    m_collisionObject->setWorldTransform(BltContext::BtTransform(pos, rot));
 }

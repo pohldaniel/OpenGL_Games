@@ -1,24 +1,29 @@
 #pragma once
 #include <vector>
 #include <webgpu.h>
-
 #include <LinearMath/btIDebugDraw.h>
 
-struct DebugVertex {
-    float x, y, z;
-    float r, g, b, a;
-};
+struct BltContext;
+extern "C" {
+    void bltInitDebugDrawWorld();
+    void bltShutDownDebugDrawWorld();
+    void bltDebugDrawWorld(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor);
+}
 
-class DebugDrawer : public btIDebugDraw {
+class BltDebugDrawer : public btIDebugDraw {
+    struct DebugVertex {
+        float x, y, z;
+        float r, g, b, a;
+    };
+
     uint64_t m_maxLineVertices = 1000000u;
     uint64_t m_maxTriangleVertices = 1000000u;
 
 public:
 
-    DebugDrawer();
-    virtual ~DebugDrawer();
+    BltDebugDrawer();
+    virtual ~BltDebugDrawer();
    
-
     void OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor);
     void shutDown();
 
@@ -35,6 +40,7 @@ public:
     void init();  
     float(&getViewProjection())[16];
     void toggleWireframe();
+    bool isInitialized();
 
 private:
 
@@ -42,15 +48,16 @@ private:
 
     int m_debugMode;
     bool m_wireframeMode;
+    bool m_initialized;
 
     std::vector<DebugVertex> m_lineVertices;
     std::vector<DebugVertex> m_triangleVertices;
 
-    WGPURenderPipeline m_linePipeline = NULL;
-    WGPURenderPipeline m_trianglePipeline = NULL;
-    WGPUBindGroup m_bindGroup = NULL;
-    WGPUBuffer m_lineBuffer = NULL;
-    WGPUBuffer m_triangleBuffer = NULL;
-    WGPUBuffer m_unifromBuffer = NULL;
+    WGPURenderPipeline m_linePipeline;
+    WGPURenderPipeline m_trianglePipeline;
+    WGPUBindGroup m_bindGroup;
+    WGPUBuffer m_lineBuffer;
+    WGPUBuffer m_triangleBuffer;
+    WGPUBuffer m_unifromBuffer;
     float m_viewProjection[16];
 };

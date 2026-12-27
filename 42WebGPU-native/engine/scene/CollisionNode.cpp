@@ -5,7 +5,7 @@ CollisionNode::CollisionNode(btCollisionObject* collisionObject) : SceneNode(), 
 }
 
 CollisionNode::~CollisionNode() {
-    Physics::DeleteCollisionObject(m_collisionObject);
+    bltDeleteCollisionObject(m_collisionObject);
 }
 
 void CollisionNode::addChild(CollisionNode* node) {

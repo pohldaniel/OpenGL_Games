@@ -26,7 +26,7 @@ void Enemy::fixedUpdate(float fdt) {
     const Vector3f& pos = getPosition();
     const Quaternion& rot = getOrientation();
 
-    m_collisionObject->setWorldTransform(Physics::BtTransform(pos, rot));
+    m_collisionObject->setWorldTransform(BltContext::BtTransform(pos, rot));
 }
 
 float Enemy::getLookAtYRotation(const Vector3f& objectPos, const Vector3f& targetPos) {

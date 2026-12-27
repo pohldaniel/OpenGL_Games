@@ -339,9 +339,6 @@
     <ClCompile Include="Physics\Physics.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="Physics\DebugDrawer.cpp">
-      <Filter>Physics</Filter>
-    </ClCompile>
     <ClCompile Include="engine\scene\SceneNode.cpp">
       <Filter>engine\scene</Filter>
     </ClCompile>
@@ -500,6 +497,12 @@
     </ClCompile>
     <ClCompile Include="src\Entities\CharacterSkinned.cpp">
       <Filter>Source Files\Entities</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\BltContext.cpp">
+      <Filter>Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\BltDebugDrawer.cpp">
+      <Filter>Physics</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -809,9 +812,6 @@
     <ClInclude Include="Physics\Physics.h">
       <Filter>Physics</Filter>
     </ClInclude>
-    <ClInclude Include="Physics\DebugDrawer.h">
-      <Filter>Physics</Filter>
-    </ClInclude>
     <ClInclude Include="engine\scene\SceneNode.h">
       <Filter>engine\scene</Filter>
     </ClInclude>
@@ -982,6 +982,12 @@
     </ClInclude>
     <ClInclude Include="src\Entities\CharacterSkinned.h">
       <Filter>Source Files\Entities</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\BltContext.h">
+      <Filter>Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\BltDebugDrawer.h">
+      <Filter>Physics</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

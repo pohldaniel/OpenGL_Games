@@ -1,37 +1,66 @@
 #include <WebGPU/WgpContext.h>
-#include "DebugDrawer.h"
-#include <iostream>
+#include "BltContext.h"
+#include "BltDebugDrawer.h"
 
-DebugDrawer::DebugDrawer() : m_debugMode(btIDebugDraw::DBG_DrawWireframe), m_wireframeMode(true) {
+void bltInitDebugDrawWorld() {
+    bltContext.debugDrawer.init();
+}
+
+void bltShutDownDebugDrawWorld() {
+    bltContext.debugDrawer.shutDown();
+}
+
+void bltDebugDrawWorld(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
+    bltInitDebugDrawWorld();
+    bltContext.dynamicsWorld->debugDrawWorld();
+    bltContext.debugDrawer.OnDraw(commandEncoder, renderPassDescriptor);
+}
+
+BltDebugDrawer::BltDebugDrawer() : 
+    m_debugMode(btIDebugDraw::DBG_DrawWireframe), 
+    m_wireframeMode(true),
+    m_initialized(false),
+    m_linePipeline(nullptr),
+    m_trianglePipeline(nullptr),
+    m_bindGroup(nullptr),
+    m_lineBuffer(nullptr),
+    m_triangleBuffer(nullptr),
+    m_unifromBuffer(nullptr),
+    m_viewProjection{0.0f} {
    
 }
 
-void DebugDrawer::init() {
-    if (m_trianglePipeline)
+void BltDebugDrawer::init() {
+    if (m_initialized)
         return;
 
     initPipelines();
     std::fill(std::begin(m_viewProjection), std::end(m_viewProjection), 0.0f);
+    m_initialized = true;
 }
 
-DebugDrawer::~DebugDrawer() {
+BltDebugDrawer::~BltDebugDrawer() {
     shutDown();
 }
 
-void DebugDrawer::toggleWireframe() {
+void BltDebugDrawer::toggleWireframe() {
     m_wireframeMode = !m_wireframeMode;
 }
 
-void DebugDrawer::drawLine(const btVector3& from, const btVector3& to, const btVector3& fromColor, const btVector3& toColor) {
+bool BltDebugDrawer::isInitialized() {
+    return m_initialized;
+}
+
+void BltDebugDrawer::drawLine(const btVector3& from, const btVector3& to, const btVector3& fromColor, const btVector3& toColor) {
     m_lineVertices.push_back({ (float)from.getX(), (float)from.getY(), (float)from.getZ(), (float)fromColor.getX(), (float)fromColor.getY(), (float)fromColor.getZ(), 1.0f });
     m_lineVertices.push_back({ (float)to.getX(), (float)to.getY(), (float)to.getZ(), (float)toColor.getX(), (float)toColor.getY(), (float)toColor.getZ(), 1.0f });
 }
 
-void DebugDrawer::drawLine(const btVector3& from, const btVector3& to, const btVector3& color) {
+void BltDebugDrawer::drawLine(const btVector3& from, const btVector3& to, const btVector3& color) {
     drawLine(from, to, color, color);
 }
 
-void DebugDrawer::drawTriangle(const btVector3& a, const btVector3& b, const btVector3& c, const btVector3& color, btScalar alpha) {  
+void BltDebugDrawer::drawTriangle(const btVector3& a, const btVector3& b, const btVector3& c, const btVector3& color, btScalar alpha) {
     if (m_wireframeMode) {
         drawLine(a, b, color);
         drawLine(b, c, color);
@@ -43,7 +72,7 @@ void DebugDrawer::drawTriangle(const btVector3& a, const btVector3& b, const btV
     }
 }
 
-void DebugDrawer::drawSphere(const btVector3& p, btScalar radius, const btVector3& color) {
+void BltDebugDrawer::drawSphere(const btVector3& p, btScalar radius, const btVector3& color) {
     const float step = 45.0f;
     const float DEG_TO_RAD = SIMD_PI / 180.0f;
 
@@ -76,12 +105,12 @@ void DebugDrawer::drawSphere(const btVector3& p, btScalar radius, const btVector
     }
 }
 
-void DebugDrawer::drawContactPoint(const btVector3& pointOnB, const btVector3& normalOnB, btScalar distance, int lifeTime, const btVector3& color) {
+void BltDebugDrawer::drawContactPoint(const btVector3& pointOnB, const btVector3& normalOnB, btScalar distance, int lifeTime, const btVector3& color) {
     btVector3 to = pointOnB + normalOnB * 10.0f;
     drawLine(pointOnB, to, color);
 }
 
-void DebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
+void BltDebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
 
     wgpuQueueWriteBuffer(wgpContext.queue, m_unifromBuffer, 0u, m_viewProjection, 64u);
 
@@ -98,7 +127,7 @@ void DebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURen
         wgpuQueueWriteBuffer(wgpContext.queue, m_lineBuffer, 0, m_lineVertices.data(), writeSize);
 
         wgpuRenderPassEncoderSetPipeline(renderPassEncoder, m_linePipeline);
-        wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0, m_bindGroup, 0, NULL);
+        wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0, m_bindGroup, 0, nullptr);
         wgpuRenderPassEncoderSetVertexBuffer(renderPassEncoder, 0, m_lineBuffer, 0, writeSize);
         wgpuRenderPassEncoderDraw(renderPassEncoder, (uint32_t)m_lineVertices.size(), 1, 0, 0);
 
@@ -109,7 +138,7 @@ void DebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURen
         wgpuQueueWriteBuffer(wgpContext.queue, m_triangleBuffer, 0, m_triangleVertices.data(), writeSize);
 
         wgpuRenderPassEncoderSetPipeline(renderPassEncoder, m_trianglePipeline);
-        wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0, m_bindGroup, 0, NULL);
+        wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0, m_bindGroup, 0, nullptr);
         wgpuRenderPassEncoderSetVertexBuffer(renderPassEncoder, 0, m_triangleBuffer, 0, writeSize);
         wgpuRenderPassEncoderDraw(renderPassEncoder, (uint32_t)m_triangleVertices.size(), 1, 0, 0);
     }
@@ -119,61 +148,64 @@ void DebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURen
     m_triangleVertices.clear();
 }
 
-void DebugDrawer::setDebugMode(int debugMode) {
+void BltDebugDrawer::setDebugMode(int debugMode) {
 
 }
 
-int DebugDrawer::getDebugMode() const { 
+int BltDebugDrawer::getDebugMode() const {
     return m_debugMode; 
 }
 
-void DebugDrawer::draw3dText(const btVector3& location, const char* textString) {
+void BltDebugDrawer::draw3dText(const btVector3& location, const char* textString) {
 
 }
 
-void DebugDrawer::reportErrorWarning(const char* warningString) {
+void BltDebugDrawer::reportErrorWarning(const char* warningString) {
 
 }
 
-void DebugDrawer::shutDown() {
+void BltDebugDrawer::shutDown() {
     m_lineVertices.clear();
+    m_lineVertices.shrink_to_fit();
     m_triangleVertices.clear();
+    m_triangleVertices.shrink_to_fit();
 
     if (m_lineBuffer) {
         wgpuBufferDestroy(m_lineBuffer);
         wgpuBufferRelease(m_lineBuffer);
-        m_lineBuffer = NULL;
+        m_lineBuffer = nullptr;
     }
 
     if (m_triangleBuffer) {
         wgpuBufferDestroy(m_triangleBuffer);
         wgpuBufferRelease(m_triangleBuffer);
-        m_triangleBuffer = NULL;
+        m_triangleBuffer = nullptr;
     }
 
     if (m_unifromBuffer) {
         wgpuBufferDestroy(m_unifromBuffer);
         wgpuBufferRelease(m_unifromBuffer);
-        m_unifromBuffer = NULL;
+        m_unifromBuffer = nullptr;
     }
 
     if (m_bindGroup) {
         wgpuBindGroupRelease(m_bindGroup);
-        m_bindGroup = NULL;
+        m_bindGroup = nullptr;
     }
 
     if (m_linePipeline) {
         wgpuRenderPipelineRelease(m_linePipeline);
-        m_linePipeline = NULL;
+        m_linePipeline = nullptr;
     }
 
     if (m_trianglePipeline) {
         wgpuRenderPipelineRelease(m_trianglePipeline);
-        m_trianglePipeline = NULL;
+        m_trianglePipeline = nullptr;
     }
+    m_initialized = false;
 }
 
-void DebugDrawer::initPipelines() {
+void BltDebugDrawer::initPipelines() {
     WGPUBufferDescriptor lineDescriptor = {};
     lineDescriptor.label = WGPU_STR("DebugDrawer Line Vertex Buffer");
     lineDescriptor.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
@@ -247,7 +279,7 @@ void DebugDrawer::initPipelines() {
     fragmentState.targets = &colorTargetState;
 
     WGPUDepthStencilState depthStencilState = {};
-    depthStencilState.nextInChain = NULL;
+    depthStencilState.nextInChain = nullptr;
     depthStencilState.format = wgpContext.depthFormat;
     depthStencilState.depthWriteEnabled = WGPUOptionalBool::WGPUOptionalBool_False;
     depthStencilState.depthCompare = WGPUCompareFunction::WGPUCompareFunction_Less;
@@ -309,6 +341,6 @@ void DebugDrawer::initPipelines() {
     wgpuShaderModuleRelease(shaderModule);
 }
 
-float(&DebugDrawer::getViewProjection())[16]{
+float(&BltDebugDrawer::getViewProjection())[16]{
     return m_viewProjection;
 }

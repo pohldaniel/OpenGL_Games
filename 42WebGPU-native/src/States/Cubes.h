@@ -66,7 +66,7 @@ private:
 	void shootCube(unsigned int posX, unsigned int posY);
 
 	bool m_initUi = true;
-	bool m_drawUi = false;
+	bool m_drawUi = true;
 	bool m_debugPhysic = false;
 
 	Camera m_camera;

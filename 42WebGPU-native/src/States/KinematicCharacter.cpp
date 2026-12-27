@@ -198,7 +198,6 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 		.build();
 
 	WgpDebugRenderer::Get().init();
-	Physics::DebugDrawer.init();
 }
 
 KinematicCharacter::~KinematicCharacter() {
@@ -246,14 +245,12 @@ KinematicCharacter::~KinematicCharacter() {
 	delete m_splinePath;
 	delete m_lift;
 
-	Physics::DeleteAllCollisionObjects();
-	OnCleanSate();
+	bltDeleteCollisionObjects();
 }
 
 void KinematicCharacter::OnCleanSate() {
 	if (m_cleanState) {		
 		WgpDebugRenderer::Get().shutDown();
-		Physics::DebugDrawer.shutDown();
 		WorkQueue::Shutdown();
 		AnimatedEntity::DestroySkinBuffer();
 		m_cleanState = false;
@@ -279,7 +276,7 @@ void KinematicCharacter::fixedUpdate() {
 	m_activeCharacter->endCollision();
 
 	m_activeCharacter->fixedPostUpdate(m_fdt);
-	Globals::physics->stepSimulation(m_fdt);	
+	bltStepSimulation(m_fdt);
 }
 
 void KinematicCharacter::update() {
@@ -338,9 +335,9 @@ void KinematicCharacter::update() {
 	}
 
 	btVector3 postion = m_activeCharacter->getBtPosition();
-	btVector3 cameraPosition = Physics::VectorFrom(m_camera.getPosition());
+	btVector3 cameraPosition = BltContext::VectorFrom(m_camera.getPosition());
 
-	float fraction = Physics::SweepSphere(postion, cameraPosition, 0.2f, Physics::collisiontypes::CAMERA, Physics::collisiontypes::FLOOR);
+	float fraction = bltContext.sweepSphere(postion, cameraPosition, 0.2f, BltContext::CollisionTypes::CAMERA, BltContext::CollisionTypes::FLOOR);
 	if (m_prevFraction < fraction) {
 		m_prevFraction += 0.85f * m_dt;
 		if (m_prevFraction > fraction) m_prevFraction = fraction;
@@ -350,7 +347,7 @@ void KinematicCharacter::update() {
 	}
 
 	cameraPosition.setInterpolate3(postion, cameraPosition, m_prevFraction);
-	m_camera.setPosition(Physics::VectorFrom(cameraPosition));
+	m_camera.setPosition(BltContext::VectorFrom(cameraPosition));
 
 	m_trackball.idle();
 
@@ -370,7 +367,7 @@ void KinematicCharacter::update() {
 
 	if (m_debugPhysic) {
 		Matrix4f viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
-		viewProjection.copy(Physics::DebugDrawer.getViewProjection());
+		viewProjection.copy(bltContext.debugDrawer.getViewProjection());
 	}
 
 	for (Entity* entity : m_entities) {
@@ -458,8 +455,7 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
 
 	if (m_debugPhysic)
 	{
-		Physics::GetDynamicsWorld()->debugDrawWorld();
-		Physics::DebugDrawer.OnDraw(commandEncoder, renderPassDescriptor);
+		bltDebugDrawWorld(commandEncoder, renderPassDescriptor);
 	}
 
 	if (m_drawUi)
@@ -660,43 +656,43 @@ void KinematicCharacter::createShapes() {
 
 void KinematicCharacter::createPhysics() {
 	
-	Physics::AddStaticObject(Physics::BtTransform(btVector3(0.0f, -0.05f, 0.0f)), 
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(0.0f, -0.05f, 0.0f)),
 		new btConvexHullShape(
 			reinterpret_cast<const btScalar*>(m_baseShape.getVertexBuffer().data()),
 			static_cast<int>(m_baseShape.getVertexBuffer().size() / m_baseShape.getStride()),
 			static_cast<int>(m_baseShape.getStride() * sizeof(float))
 		),
-		Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
+		BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
 	
-	Physics::AddStaticObject(Physics::BtTransform(btVector3(30.16f, 6.98797f, 10.0099f)), Physics::CreateCollisionShape(&m_upperFloorShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(30.16f, 6.98797f, 10.0099f)), bltContext.createCollisionShape(&m_upperFloorShape, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
 
-	Physics::AddStaticObject(Physics::BtTransform(btVector3(13.5771f, 6.23965f, 10.9272f)), Physics::CreateCollisionShape(&m_rampShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(13.5771f, 6.23965f, 10.9272f)), bltContext.createCollisionShape(&m_rampShape, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
 	
-	Physics::AddStaticObject(Physics::BtTransform(btVector3(-22.8933f, 2.63165f, -23.6786f)), 
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-22.8933f, 2.63165f, -23.6786f)),
 		new btConvexHullShape(
 			reinterpret_cast<const btScalar*>(m_ramp2Shape.getVertexBuffer().data()),
 			static_cast<int>(m_ramp2Shape.getVertexBuffer().size() / m_ramp2Shape.getStride()),
 			static_cast<int>(m_ramp2Shape.getStride() * sizeof(float))
 		),
-		Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
+		BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
 	
-	Physics::AddStaticObject(Physics::BtTransform(btVector3(-15.2665f, 1.9782f, -43.135f)), 
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-15.2665f, 1.9782f, -43.135f)),
 		new btConvexHullShape(
 			reinterpret_cast<const btScalar*>(m_ramp3Shape.getVertexBuffer().data()),
 			static_cast<int>(m_ramp3Shape.getVertexBuffer().size() / m_ramp3Shape.getStride()),
 			static_cast<int>(m_ramp3Shape.getStride() * sizeof(float))
 		),
-		Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
+		BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
 
-	Physics::AddStaticObject(Physics::BtTransform(btVector3(35.6211f, 7.66765f, 10.4388f)), Physics::CreateCollisionShape(&m_liftExteriorShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(35.6211f, 7.66765f, 10.4388f)), bltContext.createCollisionShape(&m_liftExteriorShape, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
 
-	m_kinematicLift = Physics::AddKinematicObject(Physics::BtTransform(btVector3(35.5938f, 0.350185f, 10.4836f)), Physics::CreateCollisionShape(&m_liftShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
-	m_kinematicLiftTrigger = Physics::AddKinematicTrigger(Physics::BtTransform(btVector3(35.5938f, 0.350185f, 10.4836f)), Physics::CreateCollisionShape(&m_liftShape, btVector3(1.0f, 3.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER);
-	m_liftButtonTrigger = Physics::AddKinematicTrigger(Physics::BtTransform(btVector3(35.5938f, 0.412104f, 10.4836f)), new btCylinderShape(btVector3(50.0f, 50.0f, 40.0f) * 0.01f), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER);
-	m_dummyTrigger = Physics::AddStaticObject(Physics::BtTransform(btVector3(0.0f, 1.5f, 0.0f)), new btCapsuleShape(0.3f, 1.2f), Physics::collisiontypes::FLOOR | Physics::collisiontypes::DUMMY, Physics::collisiontypes::SWORD | Physics::collisiontypes::CHARACTER);
+	m_kinematicLift = bltContext.addKinematicObject(BltContext::BtTransform(btVector3(35.5938f, 0.350185f, 10.4836f)), bltContext.createCollisionShape(&m_liftShape, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
+	m_kinematicLiftTrigger = bltContext.addKinematicTrigger(BltContext::BtTransform(btVector3(35.5938f, 0.350185f, 10.4836f)), bltContext.createCollisionShape(&m_liftShape, btVector3(1.0f, 3.0f, 1.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER);
+	m_liftButtonTrigger = bltContext.addKinematicTrigger(BltContext::BtTransform(btVector3(35.5938f, 0.412104f, 10.4836f)), new btCylinderShape(btVector3(50.0f, 50.0f, 40.0f) * 0.01f), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER);
+	m_dummyTrigger = bltContext.addStaticObject(BltContext::BtTransform(btVector3(0.0f, 1.5f, 0.0f)), new btCapsuleShape(0.3f, 1.2f), BltContext::CollisionTypes::FLOOR | BltContext::CollisionTypes::DUMMY, BltContext::CollisionTypes::SWORD | BltContext::CollisionTypes::CHARACTER);
 
-	m_kinematicPlatform1 = Physics::AddKinematicObject(Physics::BtTransform(btVector3(26.1357f, 7.00645f, -34.7563f)), Physics::CreateCollisionShape(&m_diskShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
-	m_kinematicPlatform2 = Physics::AddKinematicObject(Physics::BtTransform(btVector3(-0.294956f, 3.46579f, 28.3161f)), Physics::CreateCollisionShape(&m_cylinderShape, btVector3(1.0f, 1.0f, 1.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CHARACTER | Physics::collisiontypes::RAY | Physics::collisiontypes::CAMERA);
+	m_kinematicPlatform1 = bltContext.addKinematicObject(BltContext::BtTransform(btVector3(26.1357f, 7.00645f, -34.7563f)), bltContext.createCollisionShape(&m_diskShape, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
+	m_kinematicPlatform2 = bltContext.addKinematicObject(BltContext::BtTransform(btVector3(-0.294956f, 3.46579f, 28.3161f)), bltContext.createCollisionShape(&m_cylinderShape, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CHARACTER | BltContext::CollisionTypes::RAY | BltContext::CollisionTypes::CAMERA);
 }
 
 void KinematicCharacter::createScene() {

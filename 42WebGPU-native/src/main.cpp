@@ -8,7 +8,6 @@
 #include "Globals.h"
 
 Clock Globals::clock = Clock();
-std::unique_ptr<Physics> Globals::physics = nullptr;
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd) {
 
@@ -30,8 +29,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 	int frames = 0;
 	float frameTime = 0;
 #endif
-
-	Globals::physics = std::make_unique<Physics>();
 
 	float deltaTime = 0.0f;
 	float fixedDeltaTime = 0.0f;

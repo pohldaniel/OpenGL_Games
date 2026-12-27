@@ -1,9 +1,11 @@
 #pragma once
 
+#include <Physics/BltContext.h>
+
 #include <engine/animation/AnimationController.h>
 #include <engine/scene/SceneNode.h>
 #include <engine/Camera.h>
-#include <Physics/Physics.h>
+
 #include <Entities/AnimatedEntity.h>
 
 class Lift;

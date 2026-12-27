@@ -64,12 +64,12 @@ void Lift::fixedUpdate(float fdt){
 			setTransitionCompleted(LIFT_STATE_FINISH);
 		}
 		m_shapeNodeLift->setPosition(newPos);
-		m_collisionObjectLift->setWorldTransform(Physics::BtTransform(Physics::VectorFrom(newPos)));
+		m_collisionObjectLift->setWorldTransform(BltContext::BtTransform(newPos));
 
 		Vector3f buttonPos = (newPos - oldPos) + m_shapeNodeButton->getPosition();
 		m_shapeNodeButton->setPosition(buttonPos);
-		m_collisionObjectButton->setWorldTransform(Physics::BtTransform(Physics::VectorFrom(buttonPos)));
-		m_collisionObjectLiftTrigger->setWorldTransform(Physics::BtTransform(Physics::VectorFrom(buttonPos)));
+		m_collisionObjectButton->setWorldTransform(BltContext::BtTransform(buttonPos));
+		m_collisionObjectLiftTrigger->setWorldTransform(BltContext::BtTransform(buttonPos));
 	}else if (m_liftState == LIFT_STATE_MOVETO_START){
 		Vector3f curDistance = m_initialPosition - liftPos;
 		float dist = curDistance.length();
@@ -89,12 +89,12 @@ void Lift::fixedUpdate(float fdt){
 		}
 
 		m_shapeNodeLift->setPosition(newPos);
-		m_collisionObjectLift->setWorldTransform(Physics::BtTransform(Physics::VectorFrom(newPos)));
+		m_collisionObjectLift->setWorldTransform(BltContext::BtTransform(newPos));
 
 		Vector3f buttonPos = (newPos - oldPos) + m_shapeNodeButton->getPosition();
 		m_shapeNodeButton->setPosition(buttonPos);
-		m_collisionObjectButton->setWorldTransform(Physics::BtTransform(Physics::VectorFrom(buttonPos)));
-		m_collisionObjectLiftTrigger->setWorldTransform(Physics::BtTransform(Physics::VectorFrom(buttonPos)));
+		m_collisionObjectButton->setWorldTransform(BltContext::BtTransform(buttonPos));
+		m_collisionObjectLiftTrigger->setWorldTransform(BltContext::BtTransform(buttonPos));
 	}
 
 	// reenable button

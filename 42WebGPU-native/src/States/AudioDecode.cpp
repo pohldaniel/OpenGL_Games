@@ -111,12 +111,6 @@ void AudioDecode::update() {
 		move |= true;
 	}
 
-	if (keyboard.keyPressed(Keyboard::KEY_Z)) {
-		Physics::DebugDrawer.toggleWireframe();
-	}
-
-	
-
 	if (mouse.buttonDownInvisible(Mouse::MouseButton::BUTTON_RIGHT)) {
 		dx = mouse.xDelta();
 		dy = mouse.yDelta();

@@ -34,7 +34,6 @@ Isometric::Isometric(StateMachine& machine) : State(machine, States::ISOMETRIC),
 	wgpSetMSAASampleCount(1u);
 	wgpSetSurfaceColorFormat(WGPUTextureFormat::WGPUTextureFormat_BGRA8Unorm);
 	wgpSetSurfaceDepthFormat(WGPUTextureFormat::WGPUTextureFormat_Depth24Plus);
-	Physics::DebugDrawer.init();
 	nkInit(static_cast<float>(Application::Width), static_cast<float>(Application::Height));
 	nkInitFont("res/fonts/upheavtt.ttf");
 
@@ -320,7 +319,7 @@ Isometric::Isometric(StateMachine& machine) : State(machine, States::ISOMETRIC),
 		}
 	});
 
-	btCollisionObject* body = Physics::AddKinematicObject(Physics::BtTransform(Vector3f(0.0f, 0.4f, 0.0f)), new btCylinderShape(btVector3(0.35f * 0.5f, 0.4f, 0.35f * 0.5f)), Physics::collisiontypes::CHARACTER, Physics::collisiontypes::ENEMY);
+	btCollisionObject* body = bltContext.addKinematicObject(BltContext::BtTransform(Vector3f(0.0f, 0.4f, 0.0f)), new btCylinderShape(btVector3(0.35f * 0.5f, 0.4f, 0.35f * 0.5f)), BltContext::CollisionTypes::CHARACTER, BltContext::CollisionTypes::ENEMY);
 	m_playerEntity = m_scene->addChild<Player>(body, m_player);
 
 	m_bindGroupBillboard = createBindGroupBillboard();
@@ -371,10 +370,10 @@ void Isometric::fixedUpdate() {
 
 	m_playerEntity->fixedUpdate(m_fdt);
 
-	Globals::physics->stepSimulation(PHYSICS_STEP);
+	bltStepSimulation(m_fdt);
 
 	BulletCollisionCallback callback;
-	Physics::GetDynamicsWorld()->contactTest(m_playerEntity->getCollisionObject(), callback);
+	bltContext.dynamicsWorld->contactTest(m_playerEntity->getCollisionObject(), callback);
 	if (callback.m_hasCollided && callback.m_hitTarget) {
 		m_playerEntity->setActive(false);
 		m_isDeath = true;
@@ -430,10 +429,6 @@ void Isometric::update() {
 
 	if (keyboard.keyPressed(Keyboard::KEY_2)) {
 		m_fire.get<RtAudioEffect>()->getMixer().setEnabled("chorus", false);
-	}
-
-	if (keyboard.keyPressed(Keyboard::KEY_Z)) {
-		Physics::DebugDrawer.toggleWireframe();
 	}
 
 	if (keyboard.keyPressed(Keyboard::KEY_T)) {
@@ -655,7 +650,7 @@ void Isometric::update() {
 
 	if (m_debugCollision) {
 		Matrix4f viewProjection = m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
-		viewProjection.copy(Physics::DebugDrawer.getViewProjection());
+		viewProjection.copy(bltContext.debugDrawer.getViewProjection());
 	}
 
 	wgpuQueueWriteBuffer(wgpContext.queue, m_spriteBuffer.getBuffer(), 0u, m_activeBillboards.data(), m_activeBillboards.size() * sizeof(SpriteInstance));
@@ -755,8 +750,7 @@ void Isometric::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURende
 
 	if (m_debugCollision)
 	{
-		Physics::GetDynamicsWorld()->debugDrawWorld();
-		Physics::DebugDrawer.OnDraw(commandEncoder, renderPassDescriptor);
+		bltDebugDrawWorld(commandEncoder, renderPassDescriptor);
 	}
 
 	{
@@ -854,7 +848,6 @@ void Isometric::OnKeyDown(const Event::KeyboardEvent& event) {
 	if (event.keyCode == VK_ESCAPE) {
 		nkShutDown();
 		Material::CleanupMaterials();
-		Physics::DebugDrawer.shutDown();
 		wgpCleanState();
 		m_isRunning = false;
 		m_machine.addStateAtBottom(new Menu(m_machine));
@@ -985,7 +978,7 @@ void Isometric::spawnEnemy(const Vector3f& pos) {
 	Vector3f spawnPos(x, 120.0f * 0.0044f, z);
 	Quaternion rot = Quaternion::Rotate(0.0f, getLookAtYRotation(pos, spawnPos), 0.0f);
 
-	btCollisionObject* body = Physics::AddKinematicObject(Physics::BtTransform(spawnPos, rot), new btCapsuleShapeZ(0.08f, 0.4f), Physics::collisiontypes::ENEMY, Physics::collisiontypes::SPHERE | Physics::collisiontypes::CHARACTER);
+	btCollisionObject* body = bltContext.addKinematicObject(BltContext::BtTransform(spawnPos, rot), new btCapsuleShapeZ(0.08f, 0.4f), BltContext::CollisionTypes::ENEMY, BltContext::CollisionTypes::SPHERE | BltContext::CollisionTypes::CHARACTER);
 	Enemy* enemy = m_scene->addChild<Enemy>(body, pos);
 	enemy->setPosition(spawnPos);
 	enemy->setOrientation(rot);

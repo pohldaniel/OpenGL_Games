@@ -8,7 +8,7 @@
 #include <chrono>
 #include <thread>
 
-#include <engine/input/GamePad.h>
+#include <Physics/BltContext.h>
 
 #include <States/Wireframe.h>
 #include <States/Specularity.h>
@@ -44,6 +44,8 @@
 #include <States/AnimationCulling.h>
 #include <States/KinematicCharacter.h>
 
+#include <engine/input/GamePad.h>
+
 #include "Application.h"
 #include "Globals.h"
 
@@ -76,6 +78,7 @@ Application::Application(const float& dt, const float& fdt) : m_dt(dt), m_fdt(fd
 	showWindow();
 	wgpConfigureSurface();
 	initImGUI();
+	bltInit();
 
 	EventDispatcher.setProcessOSEvents([&]() {
 		while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
@@ -97,6 +100,7 @@ Application::Application(const float& dt, const float& fdt) : m_dt(dt), m_fdt(fd
 
 Application::~Application() {
 	delete Machine;
+	bltShutDown();
 	wgpShutDown();
 	ImGui_ImplWGPU_Shutdown();
 	ImGui_ImplWin32_Shutdown();
@@ -298,6 +302,9 @@ void Application::OnSurfaceChange() {
 	initInfo.PipelineMultisampleState.count = wgpContext.msaaSampleCount;
 
 	ImGui_ImplWGPU_Init(&initInfo);
+
+	bltShutDownDebugDrawWorld();
+	bltInitDebugDrawWorld();
 }
 
 void Application::ToggleVerticalSync() {
@@ -362,7 +369,7 @@ void Application::initStates() {
 	//Machine->addStateAtTop(new VideoDecode(*Machine));
 	//Machine->addStateAtTop(new Cubes(*Machine));
 	//Machine->addStateAtTop(new Isometric(*Machine));
-	Machine->addStateAtTop(new Menu(*Machine));
+	//Machine->addStateAtTop(new Menu(*Machine));
 	//Machine->addStateAtTop(new Controller(*Machine));
 	//Machine->addStateAtTop(new HDRBloom(*Machine));
 	//Machine->addStateAtTop(new ABuffer(*Machine));
@@ -373,7 +380,7 @@ void Application::initStates() {
 	//Machine->addStateAtTop(new VolumetricTexture(*Machine));
 	//Machine->addStateAtTop(new ShapeCulling(*Machine));
 	//Machine->addStateAtTop(new AnimationCulling(*Machine));
-	//Machine->addStateAtTop(new KinematicCharacter(*Machine));
+	Machine->addStateAtTop(new KinematicCharacter(*Machine));
 }
 
 void Application::processEvent(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {

@@ -23,7 +23,7 @@
 #include <WebGPU/WgpModel.h>
 #include <WebGPU/WgpData.h>
 
-#include <Physics/Physics.h>
+#include <Physics/BltContext.h>
 
 #include "BulletStore.h"
 
@@ -39,7 +39,7 @@ struct BulletCollisionCallback : public btCollisionWorld::ContactResultCallback 
 		if (targetObj->getCollisionFlags() & btCollisionObject::CF_NO_CONTACT_RESPONSE)
 			return false;
 
-		return (Physics::collisiontypes::ENEMY & proxy->m_collisionFilterGroup) && (Physics::collisiontypes::CHARACTER & proxy->m_collisionFilterMask);
+		return (BltContext::CollisionTypes::ENEMY & proxy->m_collisionFilterGroup) && (BltContext::CollisionTypes::CHARACTER & proxy->m_collisionFilterMask);
 	}
 
 	virtual btScalar addSingleResult(btManifoldPoint& cp,
