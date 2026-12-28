@@ -48,6 +48,10 @@ struct PhysicsRaycastResult {
 
 template <typename T>
 using IsIndexable = std::void_t<decltype(std::declval<const T&>()[0])>;
+
+template <typename T>
+using IsWritableIndexable = std::void_t<decltype(std::declval<T&>()[0] = 0.0f)>;
+
 struct BltContext {
 
 	enum CollisionTypes {
@@ -140,6 +144,40 @@ struct BltContext {
 	template <typename Q, typename = IsIndexable<Q>>
 	static btQuaternion QuaternionFrom(const Q& quaternion) {
 		return btQuaternion(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+	}
+
+	template <typename V, typename = IsWritableIndexable<V>>
+	static V VectorFrom(const btVector3& vector) {
+		V out{};
+		out[0] = vector.x();
+		out[1] = vector.y();
+		out[2] = vector.z();
+		return out;
+	}
+
+	template <typename Q, typename = IsWritableIndexable<Q>>
+	static Q QuaternionFrom(const btQuaternion& quaternion) {
+		Q out{};
+		out[0] = quaternion.x();
+		out[1] = quaternion.y();
+		out[2] = quaternion.z();
+		out[3] = quaternion.w();
+		return out;
+	}
+
+	template <typename M>
+	static M MatrixFrom(const btTransform& trans, const btVector3& scale = btVector3(1.0f, 1.0f, 1.0f)) {
+		btMatrix3x3 m = trans.getBasis();
+		btVector3 v = trans.getOrigin();
+		M out{};
+
+
+
+		return out;
+		/*return {m[0].x() * scale[0], m[1].x() * scale[1], m[2].x() * scale[2], 0.0f,
+				 m[0].y() * scale[0], m[1].y() * scale[1], m[2].y() * scale[2], 0.0f,
+				 m[0].z() * scale[0], m[1].z() * scale[1], m[2].z() * scale[2], 0.0f,
+				 v.x(), v.y(), v.z(), 1.0f };*/
 	}
 
 private:
