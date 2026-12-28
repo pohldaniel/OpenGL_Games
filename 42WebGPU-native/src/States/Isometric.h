@@ -103,13 +103,13 @@ public:
 	void OnPostDraw();
 	void OnFillBuffer(nk_context& nkCntxt);
 	
-	void resize(int deltaW, int deltaH) override;
 	void OnMouseMotion(const Event::MouseMoveEvent& event) override;
 	void OnMouseWheel(const Event::MouseWheelEvent& event) override;
 	void OnMouseButtonDown(const Event::MouseButtonEvent& event) override;
 	void OnMouseButtonUp(const Event::MouseButtonEvent& event) override;
 	void OnKeyDown(const Event::KeyboardEvent& event) override;
 	void OnKeyUp(const Event::KeyboardEvent& event) override;
+	void resize(int deltaW, int deltaH) override;
 
 private:
 

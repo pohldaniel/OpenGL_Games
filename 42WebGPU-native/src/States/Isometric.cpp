@@ -358,9 +358,10 @@ Isometric::~Isometric() {
 	m_muzzle.markForDelete();
 	m_wgpTextureShadow.markForDelete();
 
-	AnimationManager::Get().clear();
 	wgpuBindGroupRelease(m_bindGroupBillboard);
 	wgpuBindGroupRelease(m_bindGroupMuzzle);
+
+	AnimationManager::Get().clear();
 }
 
 void Isometric::fixedUpdate() {

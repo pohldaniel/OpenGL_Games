@@ -250,7 +250,6 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="Nuklear\NkStyle.cpp" />
     <ClCompile Include="Physics\BltContext.cpp" />
     <ClCompile Include="Physics\BltDebugDrawer.cpp" />
-    <ClCompile Include="Physics\Physics.cpp" />
     <ClCompile Include="src\BulletStore.cpp" />
     <ClCompile Include="src\Entities\AnimatedEntity.cpp" />
     <ClCompile Include="src\Entities\Character.cpp" />
@@ -422,7 +421,6 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="Nuklear\NkStyle.h" />
     <ClInclude Include="Physics\BltContext.h" />
     <ClInclude Include="Physics\BltDebugDrawer.h" />
-    <ClInclude Include="Physics\Physics.h" />
     <ClInclude Include="src\AABB.h" />
     <ClInclude Include="src\Application.h" />
     <ClInclude Include="src\BulletStore.h" />

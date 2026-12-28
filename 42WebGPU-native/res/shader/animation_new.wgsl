@@ -31,10 +31,6 @@ struct Uniforms {
 @group(0) @binding(0) var<uniform> uniforms: Uniforms;
 @group(0) @binding(1) var<storage, read> skin: array<mat4x4f>;
 
-@group(1) @binding(0) var smplr: sampler;
-@group(1) @binding(1) var texture: texture_2d<f32>;
-
-
 const MAX_JOINTS : u32 = 96u;
 
 fn get_world_matrix(weight : vec4f, joint : vec4u, baseOffset : u32) -> mat4x4f {
@@ -63,6 +59,5 @@ fn vs_main(in: VertexInput, @builtin(instance_index) instanceIdx : u32) -> Verte
 
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    let texColor = textureSample(texture, smplr, in.texcoord);
-    return texColor * in.color;
+	return vec4f(in.normal, 1.0);
 }

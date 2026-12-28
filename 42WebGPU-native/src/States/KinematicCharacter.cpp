@@ -131,7 +131,7 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 	switchCharacter(GIRL);
 	m_activeCharacter->setPosition(Vector3f(28.0f, 8.84f, -4.0f));
 
-	wgpContext.addSahderModule("ANIMATION", "res/shader/animation_new.wgsl");
+	wgpContext.addSahderModule("ANIMATION", "res/shader/kinematic_animation.wgsl");
 	wgpContext.createRenderPipeline("ANIMATION", "RP_ANIMATION", VL_PTNWJ, 
 		{ wgpContext.createBindGroupLayout()
 			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
@@ -159,7 +159,7 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 		.bindTextureView(1u, m_wgpTextureBlue.getTextureView())
 		.build();
 
-	wgpContext.addSahderModule("SHAPE", "res/shader/shape.wgsl");
+	wgpContext.addSahderModule("SHAPE", "res/shader/kinematic_shape.wgsl");
 	wgpContext.createRenderPipeline("SHAPE", "RP_SHAPE", VL_PTN,
 		{ wgpContext.createBindGroupLayout()
 			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
@@ -253,6 +253,7 @@ void KinematicCharacter::OnCleanSate() {
 		WgpDebugRenderer::Get().shutDown();
 		WorkQueue::Shutdown();
 		AnimatedEntity::DestroySkinBuffer();
+		AnimationManager::Get().clear();
 		m_cleanState = false;
 	}
 }
@@ -524,7 +525,7 @@ void KinematicCharacter::OnKeyDown(const Event::KeyboardEvent& event) {
 	}
 #endif
 
-	if (event.keyCode == VK_ESCAPE) {
+	if (event.keyCode == VK_ESCAPE) {		
 		wgpCleanState();
 		m_cleanState = true;
 		m_isRunning = false;

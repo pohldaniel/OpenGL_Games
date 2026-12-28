@@ -42,8 +42,6 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	m_model.rotate(0.0f, 180.0f, 0.0f);
 
 	m_wgpModel.create(m_model);
-	m_wgpTextureBlue.createEmpty(1u, 1u, 1u, WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst, WGPUTextureFormat_RGBA8Unorm);
-	m_wgpTextureBlue.fillLayer({ 0.9091f,0.75123f, 0.371822f, 1.0f });
 
 	m_uniformBuffer.createBuffer(sizeof(Uniforms), WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform);
 	m_uniforms.projection = m_camera.getPerspectiveMatrix();
@@ -97,10 +95,6 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 		{ wgpContext.createBindGroupLayout()
 			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
 			.addStorageBuffer(1u, WGPUShaderStage_Vertex, 16 * sizeof(float), true)
-			.build(),
-			wgpContext.createBindGroupLayout()
-			.addSampler(0u, WGPUShaderStage_Fragment)
-			.addTexture2D(1u, WGPUShaderStage_Fragment)
 			.build()
 		}
 	);
@@ -108,11 +102,6 @@ AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, State
 	m_bindGroup = wgpContext.createRenderBindGroup("RP_ANIMATION")
 		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
 		.bindBuffer(1u, AnimatedEntity::GetSkinBuffer().getBuffer(), wgpuBufferGetSize(AnimatedEntity::GetSkinBuffer().getBuffer()))
-		.build();
-
-	m_bindGroupBlue = wgpContext.createRenderBindGroup("RP_ANIMATION", 1u)
-		.bindSampler(0u, wgpContext.getSampler(SS_LINEAR_CLAMP))
-		.bindTextureView(1u, m_wgpTextureBlue.getTextureView())
 		.build();
 
 	WgpDebugRenderer::Get().init();
@@ -123,13 +112,9 @@ AnimationCulling::~AnimationCulling() {
 	EventDispatcher::RemoveMouseListener(this);
 
 	m_uniformBuffer.markForDelete();
-	m_wgpTextureBlue.markForDelete();
 
 	wgpuBindGroupRelease(m_bindGroup);
 	m_bindGroup = nullptr;
-
-	wgpuBindGroupRelease(m_bindGroupBlue);
-	m_bindGroupBlue = nullptr;
 
 	delete m_scene;
 	delete m_octree;
@@ -139,6 +124,7 @@ AnimationCulling::~AnimationCulling() {
 
 void AnimationCulling::OnCleanSate() {
 	if (m_cleanState) {
+		AnimationManager::Get().clear();
 		WgpDebugRenderer::Get().shutDown();
 		WorkQueue::Shutdown();
 		AnimatedEntity::DestroySkinBuffer();
@@ -255,7 +241,6 @@ void AnimationCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WG
 		if (visibleCharacters > 0) {
 			wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_ANIMATION"));
 			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
-			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 1u, m_bindGroupBlue, 0u, nullptr);
 			m_wgpModel.drawRaw(renderPassEncoder, visibleCharacters, 0u);
 		}
 

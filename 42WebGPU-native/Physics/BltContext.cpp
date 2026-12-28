@@ -31,11 +31,30 @@ void bltShutDown() {
 		bltContext.debugDrawer.shutDown();
 
 	bltDeleteCollisionObjects();
-	delete bltContext.dynamicsWorld;
-	delete bltContext.constraintSolver;
-	delete bltContext.broadphase;
-	delete bltContext.dispatcher;
-	delete bltContext.collisionConfiguration;
+	if (bltContext.dynamicsWorld) {
+		delete bltContext.dynamicsWorld;
+		bltContext.dynamicsWorld = nullptr;
+	}
+
+	if (bltContext.constraintSolver) {
+		delete bltContext.constraintSolver;
+		bltContext.constraintSolver = nullptr;
+	}
+
+	if (bltContext.broadphase) {
+		delete bltContext.broadphase;
+		bltContext.broadphase = nullptr;
+	}
+
+	if (bltContext.dispatcher) {
+		delete bltContext.dispatcher;
+		bltContext.dispatcher = nullptr;
+	}
+
+	if (bltContext.collisionConfiguration) {
+		delete bltContext.collisionConfiguration;
+		bltContext.collisionConfiguration = nullptr;
+	}
 }
 
 void bltDeleteCollisionObjects() {

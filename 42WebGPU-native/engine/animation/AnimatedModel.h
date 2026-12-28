@@ -27,6 +27,7 @@ struct Animatable {
 	void setHasAnimationController(bool hasAnimationController);
 
 protected:
+
 	bool m_hasAnimationController;
 };
 
