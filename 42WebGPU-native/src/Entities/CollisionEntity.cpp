@@ -29,7 +29,5 @@ void CollisionEntity::setOrientation(const float x, const float y, const float z
 void CollisionEntity::fixedUpdate(float fdt) {
     if (!m_isActive) return;
 
-    const Vector3f& pos = getPosition();
-    const Quaternion& rot = getOrientation();
-    m_collisionObject->setWorldTransform(BltContext::BtTransform(pos, rot));
+    m_collisionObject->setWorldTransform(BltContext::BtTransform(getPosition(), getOrientation()));
 }

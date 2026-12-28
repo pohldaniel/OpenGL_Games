@@ -14,9 +14,8 @@ void Player::update(float dt) {
 
 void Player::fixedUpdate(float fdt) {
     if (!m_isActive) return;
-
-    const Vector3f& pos = getPosition();   
-    m_collisionObject->setWorldTransform(BltContext::BtTransform(pos + Vector3f(0.0f, 0.4f, 0.0f)));
+   
+    m_collisionObject->setWorldTransform(BltContext::BtTransform(getPosition() + Vector3f(0.0f, 0.4f, 0.0f)));
 }
 
 void Player::translate(float dx, float dy, float dz) {

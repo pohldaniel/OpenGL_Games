@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include <Physics/BltContext.h>
+#include <engine/Vector.h>
 
 class KinematicCharacterController {
 
@@ -22,7 +23,7 @@ public:
 	const btVector3 getBtPosition() const;
 	const Quaternion& getRotation() const;
 	const btQuaternion getBtRotation() const;
-	const Vector3f getLinearVelocity() const;
+	Vector3f getLinearVelocity() const;
 	void setTransform(const Vector3f& position, const Quaternion& rotation);
 
 	const btTransform& getTransform() const;

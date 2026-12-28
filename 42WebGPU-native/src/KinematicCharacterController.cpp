@@ -108,7 +108,8 @@ void KinematicCharacterController::setTransform(const Vector3f& position, const 
 
 const Vector3f& KinematicCharacterController::getPosition() const {
 	btTransform t = m_pairCachingGhostObject->getWorldTransform();
-	m_position = BltContext::VectorFrom(t.getOrigin()) - m_colShapeOffset;
+	const btVector3& p = t.getOrigin();
+	m_position = Vector3f(p[0], p[1], p[2]) - m_colShapeOffset;
 	return m_position;
 }
 
@@ -119,7 +120,8 @@ const btVector3 KinematicCharacterController::getBtPosition() const {
 
 const Quaternion& KinematicCharacterController::getRotation() const {
 	btTransform t = m_pairCachingGhostObject->getWorldTransform();
-	m_rotation = BltContext::QuaternionFrom(t.getRotation());
+	const btQuaternion q = t.getRotation();
+	m_rotation = { q[0], q[1], q[2], q[3] };
 	return m_rotation;
 }
 
@@ -134,8 +136,10 @@ const btTransform& KinematicCharacterController::getTransform() const {
 
 void KinematicCharacterController::getTransform(Vector3f& position, Quaternion& rotation) {
 	btTransform worldTrans = m_pairCachingGhostObject->getWorldTransform();
-	rotation = BltContext::QuaternionFrom(worldTrans.getRotation());
-	position = BltContext::VectorFrom(worldTrans.getOrigin());
+	const btQuaternion q = worldTrans.getRotation();
+	const btVector3& p = worldTrans.getOrigin();
+	rotation = { q[0], q[1], q[2], q[3] };
+	position = { p[0], p[1], p[2] };
 }
 
 bool KinematicCharacterController::onGround() const {
@@ -196,8 +200,9 @@ void KinematicCharacterController::setLinearVelocity(const Vector3f& velocity) {
 	m_kinematicCharacterController->setLinearVelocity(BltContext::VectorFrom(velocity));
 }
 
-const Vector3f KinematicCharacterController::getLinearVelocity() const{
-	return BltContext::VectorFrom(m_kinematicCharacterController->getLinearVelocity());
+Vector3f KinematicCharacterController::getLinearVelocity() const {
+	btVector3 v = m_kinematicCharacterController->getLinearVelocity();
+	return { v[0], v[1], v[2] };
 }
 
 btPairCachingGhostObject* KinematicCharacterController::getPairCachingGhostObject() const{

@@ -348,7 +348,7 @@ void KinematicCharacter::update() {
 	}
 
 	cameraPosition.setInterpolate3(postion, cameraPosition, m_prevFraction);
-	m_camera.setPosition(BltContext::VectorFrom(cameraPosition));
+	m_camera.setPosition({ cameraPosition[0], cameraPosition[1],cameraPosition[2] });
 
 	m_trackball.idle();
 

@@ -44,7 +44,7 @@ class Character : public AnimatedEntity {
 
 public:
 
-	Character(const AnimatedModel& ainamtedModel, Lift* lift, Camera& camera);
+	Character(const AnimatedModel& animatedModel, Lift* lift, Camera& camera);
 	virtual ~Character();
 
 	void update(const float dt) override;

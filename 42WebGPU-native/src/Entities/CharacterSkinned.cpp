@@ -135,7 +135,7 @@ void CharacterSkinned::fixedUpdate(float fdt) {
 			const float maxDistance = 50.0f;
 			const float segmentDistance = 10.01f;
 			PhysicsRaycastResult result;
-			bltContext.raycastSingleSegmented(result, BltContext::VectorFrom(getPosition()), BltContext::VectorFrom(Vector3f::DOWN), maxDistance, segmentDistance, BltContext::CollisionTypes::RAY, BltContext::CollisionTypes::FLOOR);
+			bltContext.raycastSingleSegmented(result, BltContext::VectorFrom(getPosition()), { 0.0f, -1.0f, 0.0f }, maxDistance, segmentDistance, BltContext::CollisionTypes::RAY, BltContext::CollisionTypes::FLOOR);
 
 			if (result.distance > 0.7f) {
 				m_animationController->playExclusive("girl_jump_loop", 0, true, 0.2f);

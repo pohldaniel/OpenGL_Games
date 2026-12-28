@@ -2801,7 +2801,7 @@ float &Vector2f::operator[](int index) {
 	return vec[index];
 }
 
-float Vector2f::operator[](int index) const {
+const float& Vector2f::operator[](int index) const {
 	return vec[index];
 }
 
@@ -2961,7 +2961,7 @@ float &Vector3f::operator[](int index) {
 	return vec[index];
 }
 
-float Vector3f::operator[](int index) const {
+const float& Vector3f::operator[](int index) const {
 	return vec[index];
 }
 
@@ -3266,7 +3266,7 @@ float &Vector4f::operator[](int index) {
 	return vec[index];
 }
 
-float Vector4f::operator[](int index) const {
+const float& Vector4f::operator[](int index) const {
 	return vec[index];
 }
 
@@ -3507,7 +3507,7 @@ float &Quaternion::operator[](int index) {
 	return quat[index];
 }
 
-float Quaternion::operator[](int index) const {
+const float& Quaternion::operator[](int index) const {
 	return quat[index];
 }
 

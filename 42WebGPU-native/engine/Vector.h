@@ -66,7 +66,7 @@ public:
 	void scale(float sx, float sy);
 
 	float &operator[](int index);
-	float operator[](int index) const;
+	const float& operator[](int index) const;
 
 	Vector2f& operator=(const Vector2f& rhs);
 	Vector2f &operator=(Vector2f&& rhs) noexcept;
@@ -133,7 +133,7 @@ public:
 	bool compareXZ(const Vector3f &rhs, float precision) const;
 
 	float &operator[](int index);
-	float operator[](int index) const;
+	const float& operator[](int index) const;
 
 	const float* getData()const;
 	float* getData();
@@ -202,7 +202,7 @@ public:
 	~Vector4f() = default;
 
 	float &operator[](int index);
-	float operator[](int index) const;
+	const float& operator[](int index) const;
 
 	Vector4f &operator=(const Vector4f &rhs);
 	Vector4f &operator=(Vector4f&& rhs) noexcept;
@@ -277,6 +277,7 @@ public:
 
 	float *operator[](int row);
 	const float *operator[](int row) const;
+
 	Matrix4f& operator=(const Matrix4f& rhs);
 	Matrix4f& operator=(Matrix4f&& rhs) noexcept;
 	Matrix4f& operator+=(const Matrix4f& rhs);
@@ -472,7 +473,8 @@ public:
 	~Quaternion() = default;
 
 	float &operator[](int index);
-	float operator[](int index) const;
+	const float& operator[](int index) const;
+
 	bool operator==(const Quaternion &rhs) const;
 	bool operator!=(const Quaternion &rhs) const;
 
