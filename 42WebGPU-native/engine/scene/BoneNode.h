@@ -31,6 +31,7 @@ public:
 protected:
 
 	void OnTransformChanged() override;
+
 private:
 
 	unsigned int m_numChildBones;

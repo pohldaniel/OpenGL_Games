@@ -30,6 +30,7 @@ struct AnimationTrack {
 
 class Animation {
 
+	friend class Animatable;
 	friend class AnimatedModel;
 	friend class AnimationNode;
 	friend class AnimationController;

@@ -180,6 +180,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="engine\animation\Animatable.cpp" />
     <ClCompile Include="engine\animation\AnimatedModel.cpp" />
     <ClCompile Include="engine\animation\Animation.cpp" />
     <ClCompile Include="engine\animation\AnimationController.cpp" />
@@ -326,6 +327,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="WebGPU\WgpTexture.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="engine\animation\Animatable.h" />
     <ClInclude Include="engine\animation\AnimatedModel.h" />
     <ClInclude Include="engine\animation\Animation.h" />
     <ClInclude Include="engine\animation\AnimationController.h" />

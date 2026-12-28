@@ -1,5 +1,5 @@
 #include "../scene/AnimationNode.h"
-#include "AnimatedModel.h"
+#include "Animatable.h"
 #include "AnimationController.h"
 
 AnimationController::AnimationController(Animatable* animatable) : m_animatable(animatable) {

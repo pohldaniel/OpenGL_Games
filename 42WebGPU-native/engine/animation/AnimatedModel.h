@@ -12,24 +12,7 @@
 #include "BoneDescription.h"
 #include "AnimationState.h"
 #include "Bone.h"
-
-struct Animatable {
-
-	friend class AnimationController;
-
-	Animatable();
-	virtual ~Animatable() = default;
-
-	virtual AnimationState* addAnimationState(const Animation& animation) = 0;
-	virtual AnimationState* addAnimationStateFront(const Animation& animation) = 0;
-	virtual AnimationState* findAnimationState(const std::string& name) const = 0;
-	virtual void removeAnimationState(const AnimationState* state) = 0;
-	void setHasAnimationController(bool hasAnimationController);
-
-protected:
-
-	bool m_hasAnimationController;
-};
+#include "Animatable.h"
 
 struct WeightData {
 	unsigned int vertexId;
@@ -48,6 +31,7 @@ class AnimatedMesh;
 class AnimatedModel : public Model, public Animatable {
 
 	friend class AnimatedMesh;
+
 public:
 
 	AnimatedModel();
@@ -73,28 +57,15 @@ public:
 
 	const Quaternion& getOrientation() const;
 
-	AnimationState* findAnimationState(const Animation& animation) const;
-	AnimationState* findAnimationState(const std::string& name) const override;
-	AnimationState* addAnimationState(const Animation& animation) override;
-	AnimationState* addAnimationStateFront(const Animation& animation) override;
-
-	AnimationState* getAnimationState(size_t index) const;
-	void removeAnimationState(const Animation& animation);
-	void removeAnimationState(const std::string& name);
-	void removeAnimationState(const AnimationState* state) override;
-	void removeAllAnimationStates();
-
 	unsigned int getStride() const override;
 	const Mesh* getMesh(unsigned short index = 0u) const;
 	const std::vector<Mesh*>& getMeshes() const;
 	const Matrix4f& getWorldTransformation() const;
 	Mesh* mesh(unsigned short index = 0u) const;
-	std::vector<std::shared_ptr<AnimationState>>& animationStates();
 	const BoundingBox& getBoundingBox() const;
 
 private:
 
-	void OnAnimationOrderChanged();
 	aiNode* searchNode(aiNode* node, std::vector<std::string>& boneList);
 	void fetchAiHierarchy(aiNode* node, std::vector<BoneDescription>& boneDescriptions, int parentIndex = 0);
 	void printAiHierarchy(aiNode* node);
@@ -104,11 +75,7 @@ private:
 	bool m_hasTextureCoords, m_hasNormals, m_hasTangents, m_hasMaterial;
 	bool m_isStacked;
 
-	bool m_animationOrderDirty;
-	std::vector<std::shared_ptr<AnimationState>> m_animationStates;
 	BoundingBox m_boundingBox;
-
-	static bool CompareAnimationStates(const std::shared_ptr<AnimationState>& lhs, const std::shared_ptr<AnimationState>& rhs);
 };
 
 class AnimatedMesh : public Mesh {

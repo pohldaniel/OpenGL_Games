@@ -2,16 +2,11 @@
 #include "../animation/AnimationState.h"
 #include "AnimationNode.h"
 
-bool AnimationNode::CompareAnimationStates(const std::shared_ptr<AnimationState>& lhs, const std::shared_ptr<AnimationState>& rhs) {
-	return lhs->getBlendLayer() < rhs->getBlendLayer();
-}
-
 AnimationNode::AnimationNode(const AnimatedModel& animatedModel) :
 	OctreeNode(),
 	Animatable(),
 	animatedModel(animatedModel),
 	boneDescriptions(static_cast<AnimatedMesh*>(animatedModel.getMeshes().front())->getBoneDescriptions()),
-	m_animationOrderDirty(true),
 	m_animationDirty(true),
 	m_skinningDirty(true),
 	m_bones(nullptr), 
@@ -46,10 +41,6 @@ void AnimationNode::OnTransformChanged() {
 	OctreeNode::OnTransformChanged();
 	m_skinningDirty = true;
 	m_boneBoundingBoxDirty = true;
-}
-
-void AnimationNode::OnAnimationOrderChanged() {
-	m_animationOrderDirty = true;
 }
 
 void AnimationNode::updateWorldBoundingBox() const {
@@ -122,6 +113,7 @@ void AnimationNode::createBones() {
 		if (boneDescription.parentIndex == i) {
 			m_bones[i]->setParent(this);
 			m_rootBone = m_bones[i];
+			Animatable::setRootBone(m_rootBone);
 			m_bones[i]->setIsRootBone(true);
 		}else if (boneDescription.parentIndex == -1) {
 			m_bones[i]->setParent(m_bones[0]);
@@ -138,7 +130,7 @@ void AnimationNode::createBones() {
 void AnimationNode::update(const float dt) {
 	if ((m_frameNumber && wasInView(*m_frameNumber)) || m_updateSilent) {
 		OnAnimationUpdate(dt);	
-		updateAnimation(dt);	
+		updateAnimations(dt);	
 		updateSkinning();
 		OnBoundingBoxChanged();
 	}
@@ -149,79 +141,6 @@ void AnimationNode::updateSkinning() {
 		m_skinMatrices[i] = m_bones[i]->getWorldTransformation() * boneDescriptions[i].offsetMatrix;
 	}
 	m_skinningDirty = false;
-}
-
-void AnimationNode::updateAnimation(float dt) {
-	if (m_animationOrderDirty) {
-		std::sort(m_animationStates.begin(), m_animationStates.end(), AnimationNode::CompareAnimationStates);
-		m_animationOrderDirty = false;
-	}
-	
-	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
-		AnimationState* state = (*it).get();
-
-		if (state->isEnabled()) {
-			if(!m_hasAnimationController)
-				state->addTime(dt);
-			state->apply();
-		}
-	}
-	m_animationDirty = false;
-}
-
-AnimationState* AnimationNode::addAnimationState(const Animation& animation) {
-	if (!m_numBones)
-		return nullptr;
-
-	AnimationState* existing = findAnimationState(animation);
-	if (existing)
-		return existing;
-
-	m_animationStates.push_back(std::make_shared<AnimationState>(animation, m_rootBone));
-	OnAnimationOrderChanged();
-	return m_animationStates.back().get();
-}
-
-AnimationState* AnimationNode::addAnimationStateFront(const Animation& animation) {
-	if (!m_numBones)
-		return nullptr;
-
-	AnimationState* existing = findAnimationState(animation);
-	if (existing)
-		return existing;
-
-	m_animationStates.insert(m_animationStates.begin(), std::make_shared<AnimationState>(animation, m_rootBone));
-	return m_animationStates.front().get();
-}
-
-AnimationState* AnimationNode::findAnimationState(const Animation& animation) const {
-	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
-		if (&(*it)->getAnimation() == &animation)
-			return (*it).get();
-	}
-	return nullptr;
-}
-
-AnimationState* AnimationNode::findAnimationState(const std::string& name) const {
-	AnimationState* state = nullptr;
-	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
-		const Animation& animation = (*it)->getAnimation();
-		if (animation.m_animationName == name) {
-			return (*it).get();
-		}
-
-	}
-	return state;
-}
-
-void AnimationNode::removeAnimationState(const AnimationState* state) {
-	for (auto it = m_animationStates.begin(); it != m_animationStates.end(); ++it) {
-		if ((*it).get() == state) {
-			m_animationStates.erase(it);
-			OnAnimationOrderChanged();
-			return;
-		}
-	}
 }
 
 const Matrix4f* AnimationNode::getSkinMatrices() const {

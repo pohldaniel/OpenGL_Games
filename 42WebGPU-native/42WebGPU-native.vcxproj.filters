@@ -501,6 +501,9 @@
     <ClCompile Include="Physics\BltDebugDrawer.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
+    <ClCompile Include="engine\animation\Animatable.cpp">
+      <Filter>engine\animation</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\input\ApplicationEventListener.h">
@@ -982,6 +985,9 @@
     </ClInclude>
     <ClInclude Include="Physics\BltDebugDrawer.h">
       <Filter>Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\animation\Animatable.h">
+      <Filter>engine\animation</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

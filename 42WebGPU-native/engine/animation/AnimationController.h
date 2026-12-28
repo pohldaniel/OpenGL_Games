@@ -28,8 +28,7 @@ struct AnimationControl {
 	float m_fadeTimeOffset;
 };
 
-
-struct Animatable;
+class Animatable;
 class AnimationController {
 
 public:
