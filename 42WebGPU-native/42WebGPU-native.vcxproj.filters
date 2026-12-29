@@ -881,9 +881,6 @@
     <ClInclude Include="engine\ui\Canvas.h">
       <Filter>engine\ui</Filter>
     </ClInclude>
-    <ClInclude Include="src\AABB.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="src\BulletStore.h">
       <Filter>Header Files</Filter>
     </ClInclude>

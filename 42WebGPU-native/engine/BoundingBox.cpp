@@ -60,68 +60,56 @@ std::pair<float, float> BoundingBox::projected(const Vector3f& axis) const {
 	return std::make_pair(centerProj - edgeProj, centerProj + edgeProj);
 }
 
-void BoundingBox::merge(const BoundingBox& box) {
-
-	if (min[0] > max[0]) {
-		min = box.min;
-		max = box.max;
-		return;
-	}
-
-	if (box.min[0] < min[0])
-		min[0] = box.min[0];
-	if (box.min[1] < min[1])
-		min[1] = box.min[1];
-	if (box.min[2] < min[2])
-		min[2] = box.min[2];
-	if (box.max[0] > max[0])
-		max[0] = box.max[0];
-	if (box.max[1] > max[1])
-		max[1] = box.max[1];
-	if (box.max[2] > max[2])
-		max[2] = box.max[2];
-}
-
 void BoundingBox::merge(const Vector3f& _min, const Vector3f& _max) {
 	if (min[0] > max[0]) {
 		min = _min;
 		max = _max;
 		return;
 	}
+	min[0] = std::min(min[0], _min[0]);
+	min[1] = std::min(min[1], _min[1]);
+	min[2] = std::min(min[2], _min[2]);
+	max[0] = std::max(max[0], _max[0]);
+	max[1] = std::max(max[1], _max[1]);
+	max[2] = std::max(max[2], _max[2]);
+}
 
-	if (_min[0] < min[0])
-		min[0] = _min[0];
-	if (_min[1] < min[1])
-		min[1] = _min[1];
-	if (_min[2] < min[2])
-		min[2] = _min[2];
-	if (_max[0] > max[0])
-		max[0] = _max[0];
-	if (_max[1] > max[1])
-		max[1] = _max[1];
-	if (_max[2] > max[2])
-		max[2] = _max[2];
+void BoundingBox::merge(const BoundingBox& box) {
+	merge(box.min, box.max);
 }
 
 void BoundingBox::merge(const Vector3f& point) {
+	merge(point, point);
+}
+
+void BoundingBox::merge(const Vector4f& point) {
+	merge(Vector3f(point[0], point[1], point[2]));
+}
+
+void BoundingBox::inflate(float amount) {
 	if (min[0] > max[0]) {
-		min = point;
-		max = point;
+		return;
+	}
+	min[0] -= amount; min[1] -= amount; min[2] -= amount;
+	max[0] += amount; max[1] += amount; max[2] += amount;
+}
+
+void BoundingBox::deflate(float amount) {
+	if (min[0] > max[0]) {
 		return;
 	}
 
-	if (point[0] < min[0])
-		min[0] = point[0];
-	if (point[1] < min[1])
-		min[1] = point[1];
-	if (point[2] < min[2])
-		min[2] = point[2];
-	if (point[0] > max[0])
-		max[0] = point[0];
-	if (point[1] > max[1])
-		max[1] = point[1];
-	if (point[2] > max[2])
-		max[2] = point[2];
+	for (int i = 0; i < 3; ++i) {
+		float halfExtent = (max[i] - min[i]) * 0.5f;
+		if (amount >= halfExtent) {
+			float center = (min[i] + max[i]) * 0.5f;
+			min[i] = center;
+			max[i] = center;
+		}else {
+			min[i] += amount;
+			max[i] -= amount;
+		}
+	}
 }
 
 BoundingBox::Intersection BoundingBox::isInside(const BoundingBox& box) const {

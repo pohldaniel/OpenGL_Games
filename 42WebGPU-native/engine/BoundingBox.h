@@ -27,9 +27,13 @@ struct BoundingBox {
 	Intersection isInside(const Vector3f& point) const;
 	void define(const Vector3f& point);
 
-	void merge(const BoundingBox& box);
 	void merge(const Vector3f& min, const Vector3f& max);
+	void merge(const BoundingBox& box);
 	void merge(const Vector3f& point);
+	void merge(const Vector4f& point);
+
+	void inflate(float amount);
+	void deflate(float amount);
 
 	Vector3f min;
 	Vector3f max;
