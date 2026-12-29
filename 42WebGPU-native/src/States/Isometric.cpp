@@ -751,7 +751,7 @@ void Isometric::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURende
 
 	if (m_debugCollision)
 	{
-		bltDebugDrawWorld(commandEncoder, renderPassDescriptor);
+		bltDebugDrawerOnDraw(commandEncoder, renderPassDescriptor);
 	}
 
 	{

@@ -199,7 +199,7 @@ void SplinePath::OnRenderDebug(const Vector4f& color) {
 		Vector3f a = spline_.GetPoint(0.0f);
 		for (float f = 0.01f; f <= 1.0f; f = f + 0.01f){
 			Vector3f b = spline_.GetPoint(f);
-			WgpDebugRenderer::Get().addLine(a, b, color);
+			wgpDebugRendererAddLine(a, b, color);
 			a = b;
 		}
 	}

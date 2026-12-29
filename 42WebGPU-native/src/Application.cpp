@@ -303,8 +303,11 @@ void Application::OnSurfaceChange() {
 
 	ImGui_ImplWGPU_Init(&initInfo);
 
-	bltShutDownDebugDrawWorld();
-	bltInitDebugDrawWorld();
+	bltDebugDrawerShutDown();
+	bltDebugDrawerInit();
+
+	wgpDebugRendererShutDown();
+	wgpDebugRendererInit();
 }
 
 void Application::ToggleVerticalSync() {

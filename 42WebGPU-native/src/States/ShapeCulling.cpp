@@ -126,8 +126,6 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
 		.bindBuffer(1u, m_storageBuffer.getBuffer(), 8001u * sizeof(Matrix4f))
 		.build();
-
-	WgpDebugRenderer::Get().init();
 }
 
 ShapeCulling::~ShapeCulling() {
@@ -148,7 +146,6 @@ ShapeCulling::~ShapeCulling() {
 
 void ShapeCulling::OnCleanSate() {
 	if (m_cleanState) {
-		WgpDebugRenderer::Get().shutDown();
 		WorkQueue::Shutdown();
 		m_cleanState = false;
 	}
@@ -309,10 +306,11 @@ void ShapeCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURe
 		m_frustum.OnRender({ 1.0f, 1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 0.25f });
 	}
 
-	Matrix4f viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
-	viewProjection.copy(WgpDebugRenderer::Get().getViewProjection());
-
-	WgpDebugRenderer::Get().OnDraw(commandEncoder, renderPassDescriptor);
+	if (m_debugTree) {
+		Matrix4f viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
+		viewProjection.copy(wgpContext.debugRenderer.getViewProjection());
+		wgpDebugRendererOnDraw(commandEncoder, renderPassDescriptor);
+	}
 
 	if (m_drawUi)
 	{

@@ -765,6 +765,9 @@ void wgpCleanState() {
 }
 
 void wgpShutDown() {
+	if (wgpContext.debugRenderer.isInitialized())
+		wgpContext.debugRenderer.shutDown();
+
 	wgpContext.clearColor = { 0.2f, 0.2f, 0.2f, 1.0f };
 	wgpContext.colorFormat = WGPUTextureFormat::WGPUTextureFormat_RGBA8Unorm;
 	wgpContext.depthFormat = WGPUTextureFormat::WGPUTextureFormat_Depth24PlusStencil8;
@@ -779,38 +782,38 @@ void wgpShutDown() {
 	wgpSamplersRelease();
 
 	wgpuTextureViewRelease(wgpContext.depthTextureView);
-	wgpContext.depthTextureView = NULL;
+	wgpContext.depthTextureView = nullptr;
 
 	wgpuTextureDestroy(wgpContext.depthTexture);
 	wgpuTextureRelease(wgpContext.depthTexture);
-	wgpContext.depthTexture = NULL;
+	wgpContext.depthTexture = nullptr;
 
 	if (wgpContext.msaaTextureView) {
 		wgpuTextureViewRelease(wgpContext.msaaTextureView);
-		wgpContext.msaaTextureView = NULL;
+		wgpContext.msaaTextureView = nullptr;
 	}
 
 	if (wgpContext.msaaTexture) {
 		wgpuTextureDestroy(wgpContext.msaaTexture);
 		wgpuTextureRelease(wgpContext.msaaTexture);
-		wgpContext.msaaTexture = NULL;
+		wgpContext.msaaTexture = nullptr;
 	}
 
 	wgpuQueueRelease(wgpContext.queue);
-	wgpContext.queue = NULL;
+	wgpContext.queue = nullptr;
 
 	wgpuAdapterRelease(wgpContext.adapter);
-	wgpContext.adapter = NULL;
+	wgpContext.adapter = nullptr;
 
 	wgpuSurfaceRelease(wgpContext.surface);
-	wgpContext.surface = NULL;
+	wgpContext.surface = nullptr;
 
 	wgpuInstanceRelease(wgpContext.instance);
-	wgpContext.instance = NULL;
+	wgpContext.instance = nullptr;
 
 	wgpuDeviceDestroy(wgpContext.device);
 	wgpuDeviceRelease(wgpContext.device);
-	wgpContext.device = NULL;
+	wgpContext.device = nullptr;
 }
 
 void wgpResize(uint32_t width, uint32_t height) {

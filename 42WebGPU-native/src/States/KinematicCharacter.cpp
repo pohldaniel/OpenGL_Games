@@ -196,8 +196,6 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 		.bindBuffer(0u, m_uniformBufferDummy.getBuffer(), sizeof(Uniforms))
 		.bindBuffer(1u, m_storageBuffer.getBuffer(), wgpuBufferGetSize(m_storageBuffer.getBuffer()))
 		.build();
-
-	WgpDebugRenderer::Get().init();
 }
 
 KinematicCharacter::~KinematicCharacter() {
@@ -250,7 +248,6 @@ KinematicCharacter::~KinematicCharacter() {
 
 void KinematicCharacter::OnCleanSate() {
 	if (m_cleanState) {		
-		WgpDebugRenderer::Get().shutDown();
 		WorkQueue::Shutdown();
 		AnimatedEntity::DestroySkinBuffer();
 		AnimationManager::Get().clear();
@@ -449,15 +446,14 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
 	if (m_overview) 
 		m_frustum.OnRender({ 1.0f, 1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 0.25f });
 	
-	Matrix4f viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
-	viewProjection.copy(WgpDebugRenderer::Get().getViewProjection());
-
-	WgpDebugRenderer::Get().OnDraw(commandEncoder, renderPassDescriptor);
+	if (m_debugTree) {
+		Matrix4f viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
+		viewProjection.copy(wgpContext.debugRenderer.getViewProjection());
+		wgpDebugRendererOnDraw(commandEncoder, renderPassDescriptor);
+	}
 
 	if (m_debugPhysic)
-	{
-		bltDebugDrawWorld(commandEncoder, renderPassDescriptor);
-	}
+		bltDebugDrawerOnDraw(commandEncoder, renderPassDescriptor);
 
 	if (m_drawUi)
 	{

@@ -104,29 +104,27 @@ void Frustum::updateVertices(const Matrix4f& perspective, const Matrix4f& view) 
 }
 
 void Frustum::OnRender(const Vector4f& lineColor, const Vector4f& fillColor) const {
-	auto& debug = WgpDebugRenderer::Get();
-	
 	std::array<float, 4> lCol = {lineColor[0], lineColor[1], lineColor[2], lineColor[3]};
 	std::array<float, 4> fCol = { fillColor[0], fillColor[1], fillColor[2], fillColor[3] };
 
-	debug.addLine(m_vertices[0], m_vertices[1], lCol);
-	debug.addLine(m_vertices[1], m_vertices[2], lCol);
-	debug.addLine(m_vertices[2], m_vertices[3], lCol);
-	debug.addLine(m_vertices[3], m_vertices[0], lCol);
+	wgpDebugRendererAddLine(m_vertices[0], m_vertices[1], lCol);
+	wgpDebugRendererAddLine(m_vertices[1], m_vertices[2], lCol);
+	wgpDebugRendererAddLine(m_vertices[2], m_vertices[3], lCol);
+	wgpDebugRendererAddLine(m_vertices[3], m_vertices[0], lCol);
 
-	debug.addLine(m_vertices[4], m_vertices[5], lCol);
-	debug.addLine(m_vertices[5], m_vertices[6], lCol);
-	debug.addLine(m_vertices[6], m_vertices[7], lCol);
-	debug.addLine(m_vertices[7], m_vertices[4], lCol);
+	wgpDebugRendererAddLine(m_vertices[4], m_vertices[5], lCol);
+	wgpDebugRendererAddLine(m_vertices[5], m_vertices[6], lCol);
+	wgpDebugRendererAddLine(m_vertices[6], m_vertices[7], lCol);
+	wgpDebugRendererAddLine(m_vertices[7], m_vertices[4], lCol);
 
-	debug.addLine(m_vertices[0], m_vertices[4], lCol);
-	debug.addLine(m_vertices[1], m_vertices[5], lCol);
-	debug.addLine(m_vertices[2], m_vertices[6], lCol);
-	debug.addLine(m_vertices[3], m_vertices[7], lCol);
+	wgpDebugRendererAddLine(m_vertices[0], m_vertices[4], lCol);
+	wgpDebugRendererAddLine(m_vertices[1], m_vertices[5], lCol);
+	wgpDebugRendererAddLine(m_vertices[2], m_vertices[6], lCol);
+	wgpDebugRendererAddLine(m_vertices[3], m_vertices[7], lCol);
 
 	auto addQuad = [&](int a, int b, int c, int d) {
-		debug.addTriangle(m_vertices[a], m_vertices[b], m_vertices[c], fCol);
-		debug.addTriangle(m_vertices[a], m_vertices[c], m_vertices[d], fCol);
+		wgpDebugRendererAddTriangle(m_vertices[a], m_vertices[b], m_vertices[c], fCol);
+		wgpDebugRendererAddTriangle(m_vertices[a], m_vertices[c], m_vertices[d], fCol);
 	};
 	addQuad(0, 1, 2, 3);
 	addQuad(4, 7, 6, 5);

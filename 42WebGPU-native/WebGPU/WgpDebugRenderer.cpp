@@ -2,9 +2,40 @@
 #include <WebGPU/WgpContext.h>
 #include "WgpDebugRenderer.h"
 
-WgpDebugRenderer WgpDebugRenderer::Instance;
+void wgpDebugRendererInit() {
+    wgpContext.debugRenderer.init();
+}
 
-WgpDebugRenderer::WgpDebugRenderer() {
+void wgpDebugRendererShutDown() {
+    wgpContext.debugRenderer.shutDown();
+}
+
+void wgpDebugRendererOnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
+    wgpDebugRendererInit();
+    wgpContext.debugRenderer.OnDraw(commandEncoder, renderPassDescriptor);
+}
+
+void wgpDebugRendererAddLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color) {
+    wgpContext.debugRenderer.addLine(from, to, color);
+}
+
+void wgpDebugRendererAddTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color) {
+    wgpContext.debugRenderer.addTriangle(a, b, c, color);
+}
+
+void wgpDebugRendererAddCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color) {
+    wgpContext.debugRenderer.addCube(min, max, color);
+}
+
+WgpDebugRenderer::WgpDebugRenderer() : 
+    m_initialized(false),
+    m_linePipeline(nullptr),
+    m_trianglePipeline(nullptr),
+    m_bindGroup(nullptr),
+    m_lineBuffer(nullptr),
+    m_triangleBuffer(nullptr),
+    m_unifromBuffer(nullptr),
+    m_viewProjection{ 0.0f } {
 
 }
 
@@ -13,11 +44,12 @@ WgpDebugRenderer::~WgpDebugRenderer() {
 }
 
 void WgpDebugRenderer::init() {
-    if (m_trianglePipeline)
+    if (m_initialized)
         return;
 
     initPipelines();
     std::fill(std::begin(m_viewProjection), std::end(m_viewProjection), 0.0f);
+    m_initialized = true;
 }
 
 void WgpDebugRenderer::addLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color) {
@@ -31,7 +63,7 @@ void WgpDebugRenderer::addTriangle(const std::array<float, 3>& a, const std::arr
     addLine(c, a, color);
 }
 
-void WgpDebugRenderer::OnBoundingBox(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color) {
+void WgpDebugRenderer::addCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color) {
     std::array<float, 3> p000 = { min[0], min[1], min[2] };
     std::array<float, 3> p100 = { max[0], min[1], min[2] };
     std::array<float, 3> p010 = { min[0], max[1], min[2] };
@@ -96,7 +128,9 @@ void WgpDebugRenderer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WG
 
 void WgpDebugRenderer::shutDown() {
     m_lineVertices.clear();
+    m_lineVertices.shrink_to_fit();
     m_triangleVertices.clear();
+    m_triangleVertices.shrink_to_fit();
 
     if (m_lineBuffer) {
         wgpuBufferDestroy(m_lineBuffer);
@@ -130,6 +164,7 @@ void WgpDebugRenderer::shutDown() {
         wgpuRenderPipelineRelease(m_trianglePipeline);
         m_trianglePipeline = NULL;
     }
+    m_initialized = false;
 }
 
 void WgpDebugRenderer::initPipelines() {
@@ -273,6 +308,6 @@ float(&WgpDebugRenderer::getViewProjection())[16]{
     return m_viewProjection;
 }
 
-WgpDebugRenderer& WgpDebugRenderer::Get() {
-    return Instance;
+bool WgpDebugRenderer::isInitialized() const {
+    return m_initialized;
 }

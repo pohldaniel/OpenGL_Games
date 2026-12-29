@@ -2,16 +2,16 @@
 #include "BltContext.h"
 #include "BltDebugDrawer.h"
 
-void bltInitDebugDrawWorld() {
+void bltDebugDrawerInit() {
     bltContext.debugDrawer.init();
 }
 
-void bltShutDownDebugDrawWorld() {
+void bltDebugDrawerShutDown() {
     bltContext.debugDrawer.shutDown();
 }
 
-void bltDebugDrawWorld(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
-    bltInitDebugDrawWorld();
+void bltDebugDrawerOnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
+    bltDebugDrawerInit();
     bltContext.dynamicsWorld->debugDrawWorld();
     bltContext.debugDrawer.OnDraw(commandEncoder, renderPassDescriptor);
 }
@@ -25,7 +25,7 @@ BltDebugDrawer::BltDebugDrawer() :
     m_bindGroup(nullptr),
     m_lineBuffer(nullptr),
     m_triangleBuffer(nullptr),
-    m_unifromBuffer(nullptr),
+    m_uniformBuffer(nullptr),
     m_viewProjection{0.0f} {
    
 }
@@ -47,7 +47,7 @@ void BltDebugDrawer::toggleWireframe() {
     m_wireframeMode = !m_wireframeMode;
 }
 
-bool BltDebugDrawer::isInitialized() {
+bool BltDebugDrawer::isInitialized() const {
     return m_initialized;
 }
 
@@ -112,7 +112,7 @@ void BltDebugDrawer::drawContactPoint(const btVector3& pointOnB, const btVector3
 
 void BltDebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
 
-    wgpuQueueWriteBuffer(wgpContext.queue, m_unifromBuffer, 0u, m_viewProjection, 64u);
+    wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer, 0u, m_viewProjection, 64u);
 
     WGPURenderPassColorAttachment renderPassColorAttachment = renderPassDescriptor.colorAttachments[0];
     renderPassColorAttachment.loadOp = WGPULoadOp::WGPULoadOp_Load;
@@ -149,7 +149,7 @@ void BltDebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPU
 }
 
 void BltDebugDrawer::setDebugMode(int debugMode) {
-
+    m_debugMode = debugMode;
 }
 
 int BltDebugDrawer::getDebugMode() const {
@@ -182,10 +182,10 @@ void BltDebugDrawer::shutDown() {
         m_triangleBuffer = nullptr;
     }
 
-    if (m_unifromBuffer) {
-        wgpuBufferDestroy(m_unifromBuffer);
-        wgpuBufferRelease(m_unifromBuffer);
-        m_unifromBuffer = nullptr;
+    if (m_uniformBuffer) {
+        wgpuBufferDestroy(m_uniformBuffer);
+        wgpuBufferRelease(m_uniformBuffer);
+        m_uniformBuffer = nullptr;
     }
 
     if (m_bindGroup) {
@@ -321,11 +321,11 @@ void BltDebugDrawer::initPipelines() {
     bufferDesc.usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform;
     bufferDesc.mappedAtCreation = false;
 
-    m_unifromBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &bufferDesc);
+    m_uniformBuffer = wgpuDeviceCreateBuffer(wgpContext.device, &bufferDesc);
 
     std::vector<WGPUBindGroupEntry> bindGroupEntries(1);
     bindGroupEntries[0].binding = 0u;
-    bindGroupEntries[0].buffer = m_unifromBuffer;
+    bindGroupEntries[0].buffer = m_uniformBuffer;
     bindGroupEntries[0].offset = 0u;
     bindGroupEntries[0].size = 16u * sizeof(float);
 

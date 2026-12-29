@@ -3,6 +3,15 @@
 #include <vector>
 #include <webgpu.h>
 
+extern "C" {
+    void wgpDebugRendererInit();
+    void wgpDebugRendererShutDown();
+    void wgpDebugRendererOnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor);
+    void wgpDebugRendererAddLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color);
+    void wgpDebugRendererAddTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color);
+    void wgpDebugRendererAddCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
+}
+
 class WgpDebugRenderer {
 
     struct DebugVertex {
@@ -16,35 +25,33 @@ class WgpDebugRenderer {
 public:
 
     WgpDebugRenderer();
-    ~WgpDebugRenderer();
+    virtual ~WgpDebugRenderer();
 
     void OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor);
     void shutDown();
 
-    void init();
-    float(&getViewProjection())[16];
-    void toggleWireframe();
-
-    void OnBoundingBox(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
     void addLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color);
     void addTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color);
+    void addCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
 
-    static WgpDebugRenderer& Get();
+    void init();
+    float(&getViewProjection())[16];
+    bool isInitialized() const;
 
 private:
 
     void initPipelines();
     
+    bool m_initialized;
+
     std::vector<DebugVertex> m_lineVertices;
     std::vector<DebugVertex> m_triangleVertices;
 
-    WGPURenderPipeline m_linePipeline = nullptr;
-    WGPURenderPipeline m_trianglePipeline = nullptr;
-    WGPUBindGroup m_bindGroup = nullptr;
-    WGPUBuffer m_lineBuffer = nullptr;
-    WGPUBuffer m_triangleBuffer = nullptr;
-    WGPUBuffer m_unifromBuffer = nullptr;
+    WGPURenderPipeline m_linePipeline;
+    WGPURenderPipeline m_trianglePipeline;
+    WGPUBindGroup m_bindGroup;
+    WGPUBuffer m_lineBuffer;
+    WGPUBuffer m_triangleBuffer;
+    WGPUBuffer m_unifromBuffer;
     float m_viewProjection[16];
-
-    static WgpDebugRenderer Instance;
 };
