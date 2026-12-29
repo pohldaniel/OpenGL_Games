@@ -93,9 +93,6 @@
     <ClCompile Include="engine\ObjModel.cpp">
       <Filter>engine</Filter>
     </ClCompile>
-    <ClCompile Include="engine\Random.cpp">
-      <Filter>engine</Filter>
-    </ClCompile>
     <ClCompile Include="engine\Transform.cpp">
       <Filter>engine</Filter>
     </ClCompile>
@@ -120,17 +117,11 @@
     <ClCompile Include="engine\thread\Thread.cpp">
       <Filter>engine\thread</Filter>
     </ClCompile>
-    <ClCompile Include="engine\RandomColor.cpp">
-      <Filter>engine</Filter>
-    </ClCompile>
     <ClCompile Include="engine\Object.cpp">
       <Filter>engine</Filter>
     </ClCompile>
     <ClCompile Include="src\Utils\Fade.cpp">
       <Filter>Source Files\Utils</Filter>
-    </ClCompile>
-    <ClCompile Include="engine\RandomNew.cpp">
-      <Filter>engine</Filter>
     </ClCompile>
     <ClCompile Include="engine\Timer.cpp">
       <Filter>engine</Filter>
@@ -504,6 +495,9 @@
     <ClCompile Include="engine\animation\Animatable.cpp">
       <Filter>engine\animation</Filter>
     </ClCompile>
+    <ClCompile Include="engine\Random.cpp">
+      <Filter>engine</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="engine\input\ApplicationEventListener.h">
@@ -536,9 +530,6 @@
     <ClInclude Include="engine\ObjModel.h">
       <Filter>engine</Filter>
     </ClInclude>
-    <ClInclude Include="engine\Random.h">
-      <Filter>engine</Filter>
-    </ClInclude>
     <ClInclude Include="engine\TrackBall.h">
       <Filter>engine</Filter>
     </ClInclude>
@@ -550,9 +541,6 @@
     </ClInclude>
     <ClInclude Include="engine\input\Mouse.h">
       <Filter>engine\input</Filter>
-    </ClInclude>
-    <ClInclude Include="engine\Rect.h">
-      <Filter>engine</Filter>
     </ClInclude>
     <ClInclude Include="src\Globals.h">
       <Filter>Header Files</Filter>
@@ -572,9 +560,6 @@
     <ClInclude Include="engine\thread\Thread.h">
       <Filter>engine\thread</Filter>
     </ClInclude>
-    <ClInclude Include="engine\RandomColor.h">
-      <Filter>engine</Filter>
-    </ClInclude>
     <ClInclude Include="engine\Object.h">
       <Filter>engine</Filter>
     </ClInclude>
@@ -583,9 +568,6 @@
     </ClInclude>
     <ClInclude Include="src\States\StateMachine.h">
       <Filter>Source Files\States</Filter>
-    </ClInclude>
-    <ClInclude Include="engine\RandomNew.h">
-      <Filter>engine</Filter>
     </ClInclude>
     <ClInclude Include="engine\Timer.h">
       <Filter>engine</Filter>
@@ -985,6 +967,9 @@
     </ClInclude>
     <ClInclude Include="engine\animation\Animatable.h">
       <Filter>engine\animation</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\Random.h">
+      <Filter>engine</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

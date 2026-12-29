@@ -67,8 +67,7 @@ private:
 	void renderUi(const WGPURenderPassEncoder& renderPassEncoder);
 	void run_simulation_pass(WGPURenderPipeline pipeline, WGPUBuffer uniform_buffer, uint32_t uniform_size);
 	void water_add_drop(float x, float y, float radius, float strength);
-	float random_float_min_max(float min, float max);
-	float random_float();
+
 	bool getWorldPosition(int xPos, int yPos, const Vector3f& planeNormal, Vector3f& outIntersection);
 	Vector3f getRay(int xPos, int yPos);
 	void water_move_sphere(const Vector3f& oldCenter, const Vector3f& newCenter, float radius);

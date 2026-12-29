@@ -4,6 +4,7 @@
 #include <imgui_internal.h>
 
 #include <engine/input/GamePad.h>
+#include <engine/Random.h>
 #include <States/Menu.h>
 
 #include <WebGPU/WgpRenderer.h>
@@ -335,8 +336,8 @@ WaterSimulation::WaterSimulation(StateMachine& machine) : State(machine, States:
 
 	std::vector<float> heightField(WATER_WIDTH* WATER_HEIGHT, 0.0f);
 	for (int i = 0; i < 20; i++) {
-		float centerX = random_float();
-		float centerY = random_float();
+		float centerX = Random::Value();
+		float centerY = Random::Value();
 		float radius = 0.03f;
 		float strength = (i & 1) ? 0.01f : -0.01f;
 
@@ -1283,14 +1284,6 @@ bool WaterSimulation::hit_test_sphere(const Vector3f& origin, const Vector3f& ra
 		}
 	}
 	return false;
-}
-
-float WaterSimulation::random_float_min_max(float min, float max) {
-	return ((max - min) * ((float)rand() / (float)RAND_MAX)) + min;
-}
-
-float WaterSimulation::random_float() {
-	return random_float_min_max(0.0f, 1.0f);
 }
 
 uint16_t WaterSimulation::floatToHalf(float value) {

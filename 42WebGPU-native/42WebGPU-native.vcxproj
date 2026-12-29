@@ -197,8 +197,7 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="engine\Object.cpp" />
     <ClCompile Include="engine\octree\Batch.cpp" />
     <ClCompile Include="engine\octree\Octree.cpp" />
-    <ClCompile Include="engine\RandomColor.cpp" />
-    <ClCompile Include="engine\RandomNew.cpp" />
+    <ClCompile Include="engine\Random.cpp" />
     <ClCompile Include="engine\scene\AnimationNode.cpp" />
     <ClCompile Include="engine\scene\BaseNode.cpp" />
     <ClCompile Include="engine\scene\BoneNode.cpp" />
@@ -310,7 +309,6 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClCompile Include="engine\input\MouseEventListener.cpp" />
     <ClCompile Include="engine\Material.cpp" />
     <ClCompile Include="engine\ObjModel.cpp" />
-    <ClCompile Include="engine\Random.cpp" />
     <ClCompile Include="engine\Transform.cpp" />
     <ClCompile Include="engine\Vector.cpp" />
     <ClCompile Include="src\Application.cpp" />
@@ -358,9 +356,6 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     <ClInclude Include="engine\octree\Batch.h" />
     <ClInclude Include="engine\octree\Octree.h" />
     <ClInclude Include="engine\Random.h" />
-    <ClInclude Include="engine\RandomColor.h" />
-    <ClInclude Include="engine\RandomNew.h" />
-    <ClInclude Include="engine\Rect.h" />
     <ClInclude Include="engine\scene\AnimationNode.h" />
     <ClInclude Include="engine\scene\BaseNode.h" />
     <ClInclude Include="engine\scene\BoneNode.h" />

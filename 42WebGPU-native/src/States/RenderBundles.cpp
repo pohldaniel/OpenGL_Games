@@ -5,6 +5,8 @@
 
 #include <WebGPU/WgpContext.h>
 #include <WebGPU/WgpRenderer.h>
+
+#include<engine/Random.h>
 #include <States/Menu.h>
 
 #include "RenderBundles.h"
@@ -410,14 +412,6 @@ void RenderBundles::createAsteroid(Renderable& renderable, uint32_t geometryInde
 	renderable.bindGroup = wgpuDeviceCreateBindGroup(wgpContext.device, &bindGroupDesc);
 }
 
-float RenderBundles::random_float_min_max(float min, float max){
-	return ((max - min) * ((float)rand() / (float)RAND_MAX)) + min;
-}
-
-float RenderBundles::random_float(void){
-	return random_float_min_max(0.0f, 1.0f); /* [0, 1.0] */
-}
-
 void RenderBundles::placeAsteroids() {
 	for (const Renderable& renderable : m_renderables) {
 		renderable.uniformBuffer.markForDelete();
@@ -431,15 +425,15 @@ void RenderBundles::placeAsteroids() {
 	float radius = 0.0f, radians = 0.0f, x = 0.0f, y = 0.0f, z = 0.0f;
 	Transform tranform;
 	for (uint32_t index = 0u; index < m_countAsteroids; index++) {
-		radius = random_float() * 1.7f + 1.25f;
-		radians = random_float() * PI * 2.0f;
+		radius = Random::Value() * 1.7f + 1.25f;
+		radians = Random::Value() * PI * 2.0f;
 		x = sinf(radians) * radius;
-		y = (random_float() - 0.5f) * 0.015f;
+		y = (Random::Value() - 0.5f) * 0.015f;
 		z = cosf(radians) * radius;
 
 		tranform.reset();
-		tranform.rotate(0.0f, random_float() * 180.0f, 0.0f);
-		tranform.rotate(random_float() * 180.0f, 0.0f, 0.0f);
+		tranform.rotate(0.0f, Random::Value() * 180.0f, 0.0f);
+		tranform.rotate(Random::Value() * 180.0f, 0.0f, 0.0f);
 		tranform.translate(x, y, z);
 
 		createAsteroid(m_renderables[index], index % m_wgpAsteroids.size(), tranform.getTransformationMatrix());

@@ -65,8 +65,6 @@ private:
 	
 	float m_initialParticle[PARTICLE_NUM_EASING * PROPERTY_NUM];
 	void initParticle();
-	float random_float_min_max(float min, float max);
-	float random_float();
 	float m_time = 0.0f;
 	float m_speed = 3000.0f;
 };

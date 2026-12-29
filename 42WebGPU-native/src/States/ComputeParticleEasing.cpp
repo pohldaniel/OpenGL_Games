@@ -4,6 +4,7 @@
 #include <imgui_internal.h>
 
 #include <engine/input/GamePad.h>
+#include <engine/Random.h>
 #include <States/Menu.h>
 
 #include "Globals.h"
@@ -365,29 +366,21 @@ WGPUBindGroup ComputeParticleEasing::createBindGroupParticle() {
 	return wgpuDeviceCreateBindGroup(wgpContext.device, &bindGroupDesc);
 }
 
-float ComputeParticleEasing::random_float_min_max(float min, float max){
-	return ((max - min) * ((float)rand() / (float)RAND_MAX)) + min;
-}
-
-float ComputeParticleEasing::random_float(){
-	return random_float_min_max(0.0f, 1.0f);
-}
-
 void ComputeParticleEasing::initParticle() {
 	const float current_time = Globals::clock.getElapsedTimeSec();
 	for (uint32_t i = 0; i < (uint32_t)PARTICLE_NUM_EASING; ++i) {
-		const float life = random_float() * 8000.0f + 2000.0f;
-		const float age = random_float() * life;
+		const float life = Random::Value() * 8000.0f + 2000.0f;
+		const float age = Random::Value() * life;
 		m_initialParticle[PROPERTY_NUM * i + 0]
 			= current_time - age;                                   // start time
 		m_initialParticle[PROPERTY_NUM * i + 1] = life; // life
 		// position
 		m_initialParticle[PROPERTY_NUM * i + 4]
-			= random_float() * 2 - 1; // x
+			= Random::Value() * 2 - 1; // x
 		m_initialParticle[PROPERTY_NUM * i + 5]
-			= random_float() * 2 - 1; // y
+			= Random::Value() * 2 - 1; // y
 		m_initialParticle[PROPERTY_NUM * i + 6]
-			= random_float() * 2 - 1; // z
+			= Random::Value() * 2 - 1; // z
 		m_initialParticle[PROPERTY_NUM * i + 7] = 0.0f;
 		// scale
 		m_initialParticle[PROPERTY_NUM * i + 8] = 0.0f; // scaleX
@@ -397,23 +390,23 @@ void ComputeParticleEasing::initParticle() {
 		// x
 		m_initialParticle[PROPERTY_NUM * i + 12] = 0.0f; // startValue
 		m_initialParticle[PROPERTY_NUM * i + 13]
-			= random_float() * 2.0f - 1.0f; // endValue
+			= Random::Value() * 2.0f - 1.0f; // endValue
 		m_initialParticle[PROPERTY_NUM * i + 14]
-			= (int)(random_float() * 27.0f); // ease
+			= (int)(Random::Value() * 27.0f); // ease
 		// y
 		m_initialParticle[PROPERTY_NUM * i + 16] = 0.0f; // startValue
 		m_initialParticle[PROPERTY_NUM * i + 17]
-			= random_float() * 2.0f - 1.0f; // endValue
+			= Random::Value() * 2.0f - 1.0f; // endValue
 		m_initialParticle[PROPERTY_NUM * i + 18]
-			= (int)(random_float() * 27.0f); // ease
+			= (int)(Random::Value() * 27.0f); // ease
 		// z
 		m_initialParticle[PROPERTY_NUM * i + 20] = 0.0f; // startValue
 		m_initialParticle[PROPERTY_NUM * i + 21]
-			= random_float() * 2.0f - 1.0f; // endValue
+			= Random::Value() * 2.0f - 1.0f; // endValue
 		m_initialParticle[PROPERTY_NUM * i + 22]
-			= (int)(random_float() * 27.0f); // ease
+			= (int)(Random::Value() * 27.0f); // ease
 		// scaleX
-		const float t_scale = random_float() * 12.0f;
+		const float t_scale = Random::Value() * 12.0f;
 		m_initialParticle[PROPERTY_NUM * i + 24] = 0.0f;    // startValue
 		m_initialParticle[PROPERTY_NUM * i + 25] = t_scale; // endValue
 		m_initialParticle[PROPERTY_NUM * i + 26] = 0.0f;    // ease
@@ -427,10 +420,10 @@ void ComputeParticleEasing::initParticle() {
 		m_initialParticle[PROPERTY_NUM * i + 34] = 0.0f;    // ease
 		// alpha
 		m_initialParticle[PROPERTY_NUM * i + 36]
-			= random_float();                                        // startValue
+			= Random::Value();                                        // startValue
 		m_initialParticle[PROPERTY_NUM * i + 37] = 0.0f; // endValue
 		m_initialParticle[PROPERTY_NUM * i + 38]
-			= (int)(random_float() * 27.0f);                         // ease
+			= (int)(Random::Value() * 27.0f);                         // ease
 		m_initialParticle[PROPERTY_NUM * i + 39] = 0.0f; // value
 	}
 }

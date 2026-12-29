@@ -5,6 +5,8 @@
 
 #include <WebGPU/WgpContext.h>
 #include <WebGPU/WgpRenderer.h>
+
+#include <engine/Random.h>
 #include <States/Menu.h>
 
 #include "DeferredRendering.h"
@@ -63,14 +65,14 @@ DeferredRendering::DeferredRendering(StateMachine& machine) : State(machine, Sta
 		offset = 8u * i;
 		// position
 		for (uint8_t j = 0; j < 3; j++) {
-			tmp_vec4[j] = randomFloat(0.0f, 1.0f) * extent[j] + light_extent_min[j];
+			tmp_vec4[j] = Random::Range(0.0f, 1.0f) * extent[j] + light_extent_min[j];
 		}
 		tmp_vec4[3] = 1.0f;
 		memcpy(&light_data[offset], &tmp_vec4[0], sizeof(Vector4f));
 		// color
-		tmp_vec4[0] = randomFloat(0.0f, 1.0f) * 2.0f;
-		tmp_vec4[1] = randomFloat(0.0f, 1.0f) * 2.0f;
-		tmp_vec4[2] = randomFloat(0.0f, 1.0f) * 2.0f;
+		tmp_vec4[0] = Random::Range(0.0f, 1.0f) * 2.0f;
+		tmp_vec4[1] = Random::Range(0.0f, 1.0f) * 2.0f;
+		tmp_vec4[2] = Random::Range(0.0f, 1.0f) * 2.0f;
 		// radius
 		tmp_vec4[3] = 20.0f;
 		memcpy(&light_data[offset + 4], &tmp_vec4[0], sizeof(Vector4f));
@@ -651,8 +653,4 @@ WGPUBindGroup DeferredRendering::createComputeBindGroup() {
 	bindGroupDesc.entries = bindGroupEntries.data();
 
 	return wgpuDeviceCreateBindGroup(wgpContext.device, &bindGroupDesc);
-}
-
-float DeferredRendering::randomFloat(float min, float max) {
-	return ((max - min) * ((float)rand() / (float)RAND_MAX)) + min;
 }

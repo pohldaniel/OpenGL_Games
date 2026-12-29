@@ -70,6 +70,4 @@ private:
 	void createAsteroid(Renderable& renderable, uint32_t geometryIndex, const Matrix4f& model);
 	void placeAsteroids();
 	void updateRenderBundle();
-	float random_float_min_max(float min, float max);
-	float random_float(void);
 };
