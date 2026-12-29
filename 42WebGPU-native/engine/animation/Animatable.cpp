@@ -8,10 +8,6 @@ void Animatable::setHasAnimationController(bool hasAnimationController) {
     m_hasAnimationController = hasAnimationController;
 }
 
-void Animatable::setAnimationRootBone(StateBone* rootBone) {
-    m_rootBone = rootBone;
-}
-
 void Animatable::OnAnimationOrderChanged() {
     m_animationOrderDirty = true;
 }

@@ -32,7 +32,6 @@ public:
 protected:
 
     void updateAnimations(float dt);
-    void setAnimationRootBone(StateBone* rootBone);
     void OnAnimationOrderChanged();
     void setRootBone(StateBone* rootBone);
 
