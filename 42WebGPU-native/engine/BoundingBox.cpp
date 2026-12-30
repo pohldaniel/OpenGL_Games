@@ -131,6 +131,19 @@ BoundingBox::Intersection BoundingBox::isInside(const Vector3f& point) const {
 		return INSIDE;
 }
 
+BoundingBox::Intersection BoundingBox::isInsideFast(const BoundingBox& box) const {
+	if (box.max[0] < min[0] || box.min[0] > max[0] || box.max[1] < min[1] || box.min[1] > max[1] ||
+		box.max[2] < min[2] || box.min[2] > max[2])
+		return OUTSIDE;
+	else
+		return INSIDE;
+}
+
 void BoundingBox::define(const Vector3f& point) {
 	min = max = point;
+}
+
+void BoundingBox::reset() {
+	min.set(FLT_MAX, FLT_MAX, FLT_MAX);
+	max.set(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 }

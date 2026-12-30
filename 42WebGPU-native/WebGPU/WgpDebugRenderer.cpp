@@ -1,4 +1,3 @@
-#include <array>
 #include <WebGPU/WgpContext.h>
 #include "WgpDebugRenderer.h"
 
@@ -25,6 +24,10 @@ void wgpDebugRendererAddTriangle(const std::array<float, 3>& a, const std::array
 
 void wgpDebugRendererAddCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color) {
     wgpContext.debugRenderer.addCube(min, max, color);
+}
+
+void wgpDebugRendererAddSphere(const std::array<float, 3>& center, float radius, const std::array<float, 4>& color) {
+    wgpContext.debugRenderer.addSphere(center, radius, color);
 }
 
 WgpDebugRenderer::WgpDebugRenderer() : 
@@ -85,6 +88,35 @@ void WgpDebugRenderer::addCube(const std::array<float, 3>& min, const std::array
     addLine(p100, p110, color); 
     addLine(p101, p111, color); 
     addLine(p001, p011, color);
+}
+
+void WgpDebugRenderer::addSphere(const std::array<float, 3>& center, float radius, const std::array<float, 4>& color) {
+    constexpr float PI_ON_180 = 0.017453292519943295f;
+
+    auto getPoint = [&](float i, float j) -> std::array<float, 3> {
+        float iRad = i * PI_ON_180;
+        float jRad = j * PI_ON_180;
+        float sinJ = std::sinf(jRad);
+        return {
+            center[0] + radius * std::sinf(iRad) * sinJ,
+            center[1] + radius * std::cosf(jRad),
+            center[2] + radius * std::cosf(iRad) * sinJ
+        };
+    };
+
+    for (float j = 0.0f; j < 180.0f; j += 45.0f) {
+        for (float i = 0.0f; i < 360.0f; i += 45.0f) {
+            std::array<float, 3> p0 = getPoint(i, j);
+            std::array<float, 3> p1 = getPoint(i + 45.0f, j);
+            std::array<float, 3> p2 = getPoint(i, j + 45.0f);
+            std::array<float, 3> p3 = getPoint(i + 45.0f, j + 45.0f);
+
+            addLine(p0, p1, color);
+            addLine(p2, p3, color);
+            addLine(p0, p2, color);
+            addLine(p1, p3, color);
+        }
+    }
 }
 
 void WgpDebugRenderer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {

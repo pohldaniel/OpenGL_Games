@@ -1,5 +1,5 @@
 #pragma once
-
+#include <array>
 #include <vector>
 #include <webgpu.h>
 
@@ -10,6 +10,7 @@ extern "C" {
     void wgpDebugRendererAddLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color);
     void wgpDebugRendererAddTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color);
     void wgpDebugRendererAddCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
+    void wgpDebugRendererAddSphere(const std::array<float, 3>& center, float radius, const std::array<float, 4>& color);
 }
 
 class WgpDebugRenderer {
@@ -33,6 +34,7 @@ public:
     void addLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color);
     void addTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color);
     void addCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
+    void addSphere(const std::array<float, 3>& center, float radius, const std::array<float, 4>& color);
 
     void init();
     float(&getViewProjection())[16];

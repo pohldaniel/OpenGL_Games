@@ -25,6 +25,7 @@ struct BoundingBox {
 	std::pair<float, float> projected(const Vector3f& axis) const;
 	Intersection isInside(const BoundingBox& box) const;
 	Intersection isInside(const Vector3f& point) const;
+	Intersection isInsideFast(const BoundingBox& box) const;
 	void define(const Vector3f& point);
 
 	void merge(const Vector3f& min, const Vector3f& max);
@@ -34,6 +35,8 @@ struct BoundingBox {
 
 	void inflate(float amount);
 	void deflate(float amount);
+
+	void reset();
 
 	Vector3f min;
 	Vector3f max;

@@ -124,7 +124,7 @@ ShapeCulling::ShapeCulling(StateMachine& machine) : State(machine, States::SHAPE
 
 	m_bindGroup = wgpContext.createRenderBindGroup("RP_CULLING")
 		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
-		.bindBuffer(1u, m_storageBuffer.getBuffer(), 8001u * sizeof(Matrix4f))
+		.bindBuffer(1u, m_storageBuffer.getBuffer(), wgpuBufferGetSize(m_storageBuffer.getBuffer()))
 		.build();
 }
 

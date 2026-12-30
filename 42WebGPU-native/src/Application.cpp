@@ -43,6 +43,7 @@
 #include <States/ShapeCulling.h>
 #include <States/AnimationCulling.h>
 #include <States/KinematicCharacter.h>
+#include <States/Navigation.h>
 
 #include <engine/input/GamePad.h>
 
@@ -383,7 +384,8 @@ void Application::initStates() {
 	//Machine->addStateAtTop(new VolumetricTexture(*Machine));
 	//Machine->addStateAtTop(new ShapeCulling(*Machine));
 	//Machine->addStateAtTop(new AnimationCulling(*Machine));
-	Machine->addStateAtTop(new KinematicCharacter(*Machine));
+	//Machine->addStateAtTop(new KinematicCharacter(*Machine));
+	Machine->addStateAtTop(new Navigation(*Machine));
 }
 
 void Application::processEvent(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {

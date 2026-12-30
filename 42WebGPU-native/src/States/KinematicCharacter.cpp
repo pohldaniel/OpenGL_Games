@@ -18,7 +18,7 @@
 #include "Application.h"
 #include "KinematicCharacter.h"
 
-KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, States::ANIMATION_CULLING) {
+KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, States::KINEMATIC_CHARACTER) {
 	Application::SetCursorIcon(IDC_ARROW);
 	EventDispatcher::AddKeyboardListener(this);
 	EventDispatcher::AddMouseListener(this);

@@ -67,6 +67,12 @@
     <Filter Include="engine\octree">
       <UniqueIdentifier>{e15397e0-56dc-4acc-a6eb-ec735481d90e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Navigation">
+      <UniqueIdentifier>{c49826ac-ed1a-44f4-a29f-7a8a30db2115}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="engine\objects">
+      <UniqueIdentifier>{e5ef3ce0-00fa-4aa2-9fb4-3f24a6810f4b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="engine\input\ApplicationEventListener.cpp">
@@ -497,6 +503,51 @@
     </ClCompile>
     <ClCompile Include="engine\Random.cpp">
       <Filter>engine</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\NavigationMesh.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\Navigable.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\NavArea.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\NavBuildData.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\NavPolygon.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\OffMeshConnection.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="src\States\Navigation.cpp">
+      <Filter>Source Files\States</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\DynamicNavigationMesh.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\Obstacle.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\CrowdAgent.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Navigation\CrowdManager.cpp">
+      <Filter>Navigation</Filter>
+    </ClCompile>
+    <ClCompile Include="Physics\BltMousePicker.cpp">
+      <Filter>Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="engine\objects\CrowdAgentObject.cpp">
+      <Filter>engine\objects</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Entities\CrowdAgentEntity.cpp">
+      <Filter>Source Files\Entities</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Entities\EmptyAgentEntity.cpp">
+      <Filter>Source Files\Entities</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -970,6 +1021,54 @@
     </ClInclude>
     <ClInclude Include="engine\Random.h">
       <Filter>engine</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\NavigationMesh.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\Navigable.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\NavArea.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\NavBuildData.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\NavPolygon.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\OffMeshConnection.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\NavTypes.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="src\States\Navigation.h">
+      <Filter>Source Files\States</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\DynamicNavigationMesh.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\Obstacle.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\CrowdAgent.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Navigation\CrowdManager.h">
+      <Filter>Navigation</Filter>
+    </ClInclude>
+    <ClInclude Include="Physics\BltMousePicker.h">
+      <Filter>Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="engine\objects\CrowdAgentObject.h">
+      <Filter>engine\objects</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entities\CrowdAgentEntity.h">
+      <Filter>Source Files\Entities</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Entities\EmptyAgentEntity.h">
+      <Filter>Source Files\Entities</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
