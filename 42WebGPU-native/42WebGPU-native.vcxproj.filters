@@ -70,9 +70,6 @@
     <Filter Include="Navigation">
       <UniqueIdentifier>{c49826ac-ed1a-44f4-a29f-7a8a30db2115}</UniqueIdentifier>
     </Filter>
-    <Filter Include="engine\objects">
-      <UniqueIdentifier>{e5ef3ce0-00fa-4aa2-9fb4-3f24a6810f4b}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="engine\input\ApplicationEventListener.cpp">
@@ -540,13 +537,10 @@
     <ClCompile Include="Physics\BltMousePicker.cpp">
       <Filter>Physics</Filter>
     </ClCompile>
-    <ClCompile Include="engine\objects\CrowdAgentObject.cpp">
-      <Filter>engine\objects</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Entities\CrowdAgentEntity.cpp">
+    <ClCompile Include="src\Entities\AnimatedCrowdEntity.cpp">
       <Filter>Source Files\Entities</Filter>
     </ClCompile>
-    <ClCompile Include="src\Entities\EmptyAgentEntity.cpp">
+    <ClCompile Include="CrowdAnimatedEntity.cpp">
       <Filter>Source Files\Entities</Filter>
     </ClCompile>
   </ItemGroup>
@@ -1061,13 +1055,7 @@
     <ClInclude Include="Physics\BltMousePicker.h">
       <Filter>Physics</Filter>
     </ClInclude>
-    <ClInclude Include="engine\objects\CrowdAgentObject.h">
-      <Filter>engine\objects</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entities\CrowdAgentEntity.h">
-      <Filter>Source Files\Entities</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Entities\EmptyAgentEntity.h">
+    <ClInclude Include="src\Entities\AnimatedCrowdEntity.h">
       <Filter>Source Files\Entities</Filter>
     </ClInclude>
   </ItemGroup>

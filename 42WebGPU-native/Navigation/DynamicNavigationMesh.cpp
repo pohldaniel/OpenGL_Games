@@ -686,7 +686,7 @@ void DynamicNavigationMesh::update(float dt) {
 
 	if (m_crowdManager && m_crowdManager->isInitialized()) {
 		for (CrowdAgent* agent : m_agentsToReset) {
-			if (agent && agent->hasRequestedTarget() && agent->getRequestedTargetType() == CA_REQUESTEDTARGET_POSITION) {
+			if (agent && agent->isMoving() && !agent->isUsingVelocityTarget()) {
 				agent->setTargetPosition(agent->getTargetPosition());
 			}
 		}

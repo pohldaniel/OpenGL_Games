@@ -129,6 +129,54 @@ struct NavMeshSource {
 	unsigned int indexCount = 0;
 	NavMat4 worldTransform;
 	NavBounds worldBounds;
+
+	std::vector<float> ownedVertices;
+	std::vector<unsigned int> ownedIndices;
+
+	NavMeshSource() = default;
+
+	NavMeshSource(const NavMeshSource& rhs) {
+		*this = rhs;
+	}
+
+	NavMeshSource& operator=(const NavMeshSource& rhs) {
+		if (this != &rhs) {
+			stride = rhs.stride;
+			worldTransform = rhs.worldTransform;
+			worldBounds = rhs.worldBounds;
+			ownedVertices = rhs.ownedVertices;
+			ownedIndices = rhs.ownedIndices;
+
+			if (!ownedVertices.empty()) {
+				vertices = ownedVertices.data();
+				vertexCount = stride > 0 ? static_cast<unsigned int>(ownedVertices.size()) / stride : 0;
+			}
+			else {
+				vertices = rhs.vertices;
+				vertexCount = rhs.vertexCount;
+			}
+
+			if (!ownedIndices.empty()) {
+				indices = ownedIndices.data();
+				indexCount = static_cast<unsigned int>(ownedIndices.size());
+			}
+			else {
+				indices = rhs.indices;
+				indexCount = rhs.indexCount;
+			}
+		}
+		return *this;
+	}
+
+	void copyFromBuffers(const std::vector<float>& vb, const std::vector<unsigned int>& ib, unsigned int vertexStride) {
+		ownedVertices = vb;
+		ownedIndices = ib;
+		stride = vertexStride;
+		vertices = ownedVertices.empty() ? nullptr : ownedVertices.data();
+		vertexCount = stride > 0 ? static_cast<unsigned int>(ownedVertices.size()) / stride : 0;
+		indices = ownedIndices.empty() ? nullptr : ownedIndices.data();
+		indexCount = static_cast<unsigned int>(ownedIndices.size());
+	}
 };
 
 inline unsigned int NavNextPowerOfTwo(unsigned int value) {

@@ -13,6 +13,7 @@
 #include <engine/input/GamePad.h>
 
 #include <States/Menu.h>
+#include <Entities/AnimatedCrowdEntity.h>
 
 #include "Globals.h"
 #include "Application.h"
@@ -33,6 +34,13 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_camera.setMovingSpeed(50.0f);
 
 	m_trackball.reshape(Application::Width, Application::Height);
+
+	AnimationManager::Get().getAnimation("beta_idle").loadAnimation("res/models/BetaLowpoly/Beta_Idle.ani", "beta_idle", false);
+	AnimationManager::Get().getAnimation("beta_run").loadAnimation("res/models/BetaLowpoly/Beta_Run.ani", "beta_run", false);
+	m_beta.loadModelUmd2("res/models/BetaLowpoly/Beta.mdl");
+	m_beta.rotate(0.0f, 180.0f, 0.0f);
+
+	AnimatedEntity::InitSkinBuffer(wgpContext.device);
 
 	m_uniformBuffer.createBuffer(sizeof(Uniforms), WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform);
 	m_uniforms.projection = m_camera.getPerspectiveMatrix();
@@ -79,13 +87,14 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_crowdManager = new CrowdManager();
 	m_crowdManager->setNavigationMesh(m_navigationMesh);
 
-	m_wgpModels.resize(6u);
+	m_wgpModels.resize(7u);
 	m_wgpModels[0].create(m_ground);
 	m_wgpModels[1].create(m_cylinder);
 	m_wgpModels[2].create(m_cube);
 	m_wgpModels[3].create(m_cube14);
 	m_wgpModels[4].create(m_cube17);
 	m_wgpModels[5].create(m_temp);
+	m_wgpModels[6].create(m_beta);
 
 	wgpContext.addSahderModule("CULLING", "res/shader/culling.wgsl");
 	wgpContext.createRenderPipeline("CULLING", "RP_CULLING", VL_PTN,
@@ -101,6 +110,20 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_bindGroup = wgpContext.createRenderBindGroup("RP_CULLING")
 		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
 		.bindBuffer(1u, m_storageBuffer.getBuffer(), wgpuBufferGetSize(m_storageBuffer.getBuffer()))
+		.build();
+
+	wgpContext.addSahderModule("ANIMATION", "res/shader/animation_new.wgsl");
+	wgpContext.createRenderPipeline("ANIMATION", "RP_ANIMATION", VL_PTNWJ,
+		{ wgpContext.createBindGroupLayout()
+			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
+			.addStorageBuffer(1u, WGPUShaderStage_Vertex, 16 * sizeof(float), true)
+			.build()
+		}
+	);
+
+	m_bindGroupAnimation = wgpContext.createRenderBindGroup("RP_ANIMATION")
+		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
+		.bindBuffer(1u, AnimatedEntity::GetSkinBuffer().getBuffer(), wgpuBufferGetSize(AnimatedEntity::GetSkinBuffer().getBuffer()))
 		.build();
 }
 
@@ -189,7 +212,6 @@ void Navigation::update() {
 	m_trackball.idle();
 	m_crowdManager->update(m_dt);
 
-
 	m_uniforms.projection =  m_camera.getPerspectiveMatrix();
 	m_uniforms.view = m_camera.getViewMatrix();
 	m_uniforms.env = m_camera.getRotationMatrix();
@@ -201,6 +223,10 @@ void Navigation::update() {
 	m_uniforms.color = Vector4f(1.0f, 1.0f, 1.0f, 1.0f);	
 	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0u, &m_uniforms, sizeof(Uniforms));
 	
+	for (Entity* entity : m_entities) {
+		entity->update(m_dt);
+	}
+
 	m_frustum.updateVertices(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
 	m_frustum.updatePlane(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
 	m_frustum.m_frustumSATData.calculate(m_frustum);
@@ -213,26 +239,33 @@ void Navigation::render() {
 }
 
 void Navigation::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
-	
 	const auto& batches = m_octree->getOpaqueBatches().m_batches;
+	uint32_t visibleCharacters = AnimatedEntity::UploadVisibleSkinMatrices(wgpContext.queue, batches);
+
 	m_instances.clear();
 	for (const Batch& batch : batches) {	
-		m_instances.push_back(batch.octreeNode->getWorldTransformation());		
+		if (batch.sortKey < 6) {
+			m_instances.push_back(batch.octreeNode->getWorldTransformation());
+		}
 	}
 
 	if (!m_instances.empty()) {
 		wgpuQueueWriteBuffer(wgpContext.queue, m_storageBuffer.getBuffer(), 0u, m_instances.data(), m_instances.size() * sizeof(Matrix4f));
 	}
 
-	{
-		WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
+	WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
+	uint32_t firstInstance = 0;
+	{		
 		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_CULLING"));
 		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
 
 		if (!batches.empty()) {
-			uint32_t firstInstance = 0;
+			
 			while (firstInstance < static_cast<uint32_t>(batches.size())) {
 				int currentModelIdx = batches[firstInstance].sortKey;
+				if (currentModelIdx == 6)
+					break;
+
 				uint32_t instanceCount = 1;
 				while (firstInstance + instanceCount < batches.size() &&
 					batches[firstInstance + instanceCount].sortKey == currentModelIdx) {
@@ -242,9 +275,19 @@ void Navigation::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURend
 				firstInstance += instanceCount;
 			}
 		}
-		wgpuRenderPassEncoderEnd(renderPassEncoder);
-		wgpuRenderPassEncoderRelease(renderPassEncoder);
+		
 	}
+	
+	if (visibleCharacters > 0) {
+		wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_ANIMATION"));
+		wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroupAnimation, 0u, nullptr);
+
+		int currentModelIdx = batches[firstInstance].sortKey;
+		m_wgpModels[currentModelIdx].drawRaw(renderPassEncoder, visibleCharacters, 0u);	
+	}
+
+	wgpuRenderPassEncoderEnd(renderPassEncoder);
+	wgpuRenderPassEncoderRelease(renderPassEncoder);
 
 	if (m_debugNavigation) {
 		m_navigationMesh->OnRenderDebug();
@@ -286,16 +329,17 @@ void Navigation::OnMouseMotion(const Event::MouseMoveEvent& event) {
 
 void Navigation::OnMouseButtonDown(const Event::MouseButtonEvent& event) {
 	if (event.button == Event::MouseButtonEvent::BUTTON_LEFT) {
-		if (m_mousePicker.clickAll(event.x, event.y, m_camera, m_groundObject)) {
+		if (m_mousePicker.clickAll(event.x, event.y, m_camera, nullptr)) {
 			const MousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
 			btVector3 pos = callbackAll.m_hitPointWorld[callbackAll.index];
-			spawnAgent({ pos[0], pos[1], pos[2] });
+			//spawnAgent({ pos[0], pos[1], pos[2] });
 			//spawnCube({ pos[0], pos[1] + 0.5f, pos[2] });
+			spawnBeta({ pos[0], pos[1], pos[2] });
 		}
 	}
 
 	if (event.button == Event::MouseButtonEvent::BUTTON_RIGHT) {
-		if (m_mousePicker.clickAll(event.x, event.y, m_camera, m_groundObject)) {
+		if (m_mousePicker.clickAll(event.x, event.y, m_camera, nullptr)) {
 			const MousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
 			btVector3 pos = callbackAll.m_hitPointWorld[callbackAll.index];
 			NavVec3 pathPos = m_navigationMesh->findNearestPoint({ pos[0], pos[1], pos[2] }, { 1.0f, 1.0f, 1.0f });
@@ -428,33 +472,33 @@ void Navigation::createShapes() {
 }
 void Navigation::createPhysics() {
 	m_groundObject = bltContext.addStaticObject(BltContext::BtTransform(btVector3(0.0f, 0.0f, 0.0f)), bltContext.createConvexHullShape(&m_ground, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(23.2655f, -0.414571f, -24.8348f)), bltContext.createCollisionShape(&m_cylinder, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-0.0426907f, 2.31663f, -9.42164f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-14.0839f, 2.31663f, 1.92646f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-11.4615f, 2.31663f, -22.13f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-21.9248f, 2.31663f, -8.26868f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-6.17903f, 2.31663f, 6.16944f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(23.2655f, -0.414571f, -24.8348f)), bltContext.createConvexHullShape(&m_cylinder, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-0.0426907f, 2.31663f, -9.42164f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-14.0839f, 2.31663f, 1.92646f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-11.4615f, 2.31663f, -22.13f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-21.9248f, 2.31663f, -8.26868f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-6.17903f, 2.31663f, 6.16944f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(22.4007f, 2.30943f, -9.9086f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -20.859f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -9.20306f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -32.5239f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -44.1777f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(22.4007f, 2.30943f, -9.9086f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -20.859f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -9.20306f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -32.5239f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, -44.1777f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 
 
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-22.3009f, 2.33817f, -31.3599f)), bltContext.createCollisionShape(&m_cube14, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, 16.6828f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(22.4007f, 2.30943f, -40.1603f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-22.3009f, 2.33817f, -31.3599f)), bltContext.createConvexHullShape(&m_cube14, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3652f, 2.36106f, 16.6828f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(22.4007f, 2.30943f, -40.1603f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3733f, 4.53696f, -18.4788f)), bltContext.createCollisionShape(&m_cube17, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(11.2092f, 2.31663f, -30.8257f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-30.3823f, 2.33817f, -42.2312f), btQuaternion(0.0f, 1.0f, 0.0f, 0.0f)), bltContext.createCollisionShape(&m_cube14, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(18.3143f, 2.33817f, -13.2117f), btQuaternion(0.0f, 1.0f, 0.0f, 0.0f)), bltContext.createCollisionShape(&m_cube14, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-26.3733f, 4.53696f, -18.4788f)), bltContext.createConvexHullShape(&m_cube17, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(11.2092f, 2.31663f, -30.8257f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-30.3823f, 2.33817f, -42.2312f), btQuaternion(0.0f, 1.0f, 0.0f, 0.0f)), bltContext.createConvexHullShape(&m_cube14, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(18.3143f, 2.33817f, -13.2117f), btQuaternion(0.0f, 1.0f, 0.0f, 0.0f)), bltContext.createConvexHullShape(&m_cube14, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 
-	bltContext.addStaticObject(BltContext::BtTransform(btVector3(22.4007f, 2.30943f, 1.55447f)), bltContext.createCollisionShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	bltContext.addStaticObject(BltContext::BtTransform(btVector3(22.4007f, 2.30943f, 1.55447f)), bltContext.createConvexHullShape(&m_cube, btVector3(1.71352f, 1.0f, 3.86812f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 }
 
-Navigable CreateNavigable(ShapeNode* shapeNode, bool recursive = false) {
+Navigable CreateNavigable(ShapeNode* shapeNode, bool recursive = false, bool copyBuffers = true) {
 	Navigable nav;
 
 	auto collect = [&](auto& self, Node* current) -> void {
@@ -470,11 +514,16 @@ Navigable CreateNavigable(ShapeNode* shapeNode, bool recursive = false) {
 
 			if (!vb.empty() && stride > 0) {
 				NavMeshSource src;
-				src.vertices = vb.data();
-				src.vertexCount = static_cast<unsigned int>(vb.size()) / stride;
-				src.stride = stride;
-				src.indices = ib.empty() ? nullptr : ib.data();
-				src.indexCount = static_cast<unsigned int>(ib.size());
+				if (copyBuffers) {
+					src.copyFromBuffers(vb, ib, stride);
+				}
+				else {
+					src.vertices = vb.data();
+					src.vertexCount = static_cast<unsigned int>(vb.size()) / stride;
+					src.stride = stride;
+					src.indices = ib.empty() ? nullptr : ib.data();
+					src.indexCount = static_cast<unsigned int>(ib.size());
+				}
 
 				std::memcpy(&src.worldTransform.m[0][0], &sn->getWorldTransformation()[0][0], sizeof(float) * 16);
 				const auto& bb = sn->getWorldBoundingBox();
@@ -492,7 +541,7 @@ Navigable CreateNavigable(ShapeNode* shapeNode, bool recursive = false) {
 				self(self, child.get());
 			}
 		}
-	};
+		};
 
 	collect(collect, shapeNode);
 	return nav;
@@ -500,15 +549,27 @@ Navigable CreateNavigable(ShapeNode* shapeNode, bool recursive = false) {
 
 void Navigation::createScene() {
 	m_scene = new SceneNode();
-	
-	ShapeNode* shapeNode;
+	m_scene->setOnChildAdded([this](Node* newNode) {
+		if (auto* entity = dynamic_cast<AnimatedEntity*>(newNode)) {
+			m_entities.push_back(entity);
+		}
+	});
 
+	m_scene->setOnChildRemoved([this](Node* removedNode) {
+		auto it = std::find(m_entities.begin(), m_entities.end(), removedNode);
+		if (it != m_entities.end()) {
+			std::iter_swap(it, m_entities.end() - 1);
+			m_entities.pop_back();
+		}
+	});
+
+	ShapeNode* shapeNode;
 	shapeNode = m_scene->addChild<ShapeNode>(m_ground);
 	shapeNode->OnOctreeSet(m_octree);
 	shapeNode->setSortKey(0);
 	m_navigationMesh->addNavigable(CreateNavigable(shapeNode));
 
-	/*shapeNode = m_scene->addChild<ShapeNode>(m_cylinder);
+	shapeNode = m_scene->addChild<ShapeNode>(m_cylinder);
 	shapeNode->setPosition(23.2655f, -0.414571f, -24.8348f);
 	shapeNode->OnOctreeSet(m_octree);
 	shapeNode->setSortKey(1);
@@ -630,7 +691,7 @@ void Navigation::createScene() {
 	shapeNode->setScale(1.71352f, 1.0f, 3.86812f);
 	shapeNode->OnOctreeSet(m_octree);
 	shapeNode->setSortKey(2);
-	m_navigationMesh->addNavigable(CreateNavigable(shapeNode));*/
+	m_navigationMesh->addNavigable(CreateNavigable(shapeNode));
 }
 
 void Navigation::spawnAgent(const Vector3f& pos) {
@@ -642,7 +703,6 @@ void Navigation::spawnAgent(const Vector3f& pos) {
 	agent->setRadius(0.5f);
 	agent->setNavigationPushiness(NAVIGATIONPUSHINESS_MEDIUM);
 	agent->setSeparationWeight(m_separaionWeight);
-	agent->initCallbacks();
 
 	NavVec3 posNav = agent->getPosition();
 }
@@ -652,4 +712,21 @@ void Navigation::spawnCube(const Vector3f& pos) {
 	shapeNode->setPosition(pos);
 	shapeNode->OnOctreeSet(m_octree);
 	shapeNode->setSortKey(5);
+}
+
+void Navigation::spawnBeta(const Vector3f& pos) {
+	CrowdAgent* agent = m_crowdManager->addAgent({ pos[0], pos[1], pos[2] });
+	agent->setHeight(2.0f);
+	agent->setMaxSpeed(6.0f);
+	agent->setMaxAccel(10.0f);
+	agent->setRadius(0.5f);
+	agent->setNavigationPushiness(NAVIGATIONPUSHINESS_MEDIUM);
+
+	AnimatedCrowdEntity* beta = m_scene->addChild<AnimatedCrowdEntity>(m_beta, agent);
+	beta->setIdleAnimation("beta_idle");
+	beta->setMoveAnimation("beta_run");
+	beta->setBlendTime(0.2f);
+	beta->getAnimationController()->playExclusive("beta_idle", 0, true, 0.0f);
+	beta->OnOctreeSet(m_octree);
+	beta->setSortKey(6);
 }

@@ -64,12 +64,13 @@ private:
 
 	void spawnAgent(const Vector3f& pos);
 	void spawnCube(const Vector3f& pos);
+	void spawnBeta(const Vector3f& pos);
 
 	bool m_initUi = true;
 	bool m_drawUi = true;
 	bool m_debugNavigation = true;
 	bool m_debugTree = false;
-	bool m_useCulling = false;
+	bool m_useCulling = true;
 	float m_distance = 10.0f;
 	float m_separaionWeight = 3.0f;
 
@@ -79,15 +80,17 @@ private:
 	MousePicker m_mousePicker;
 
 	Shape m_ground, m_cylinder, m_cube, m_cube14, m_cube17, m_temp;
+	AnimatedModel m_beta;
 	NavigationMesh* m_navigationMesh;
 	CrowdManager* m_crowdManager;
 	SceneNode* m_scene;
 	Octree* m_octree;
 	Frustum m_frustum;
 	btCollisionObject* m_groundObject;
+	std::vector<AnimatedEntity*> m_entities;
 
 	WgpBuffer m_uniformBuffer, m_storageBuffer;
 	std::vector<WgpModel> m_wgpModels;
 	std::vector<Matrix4f> m_instances;
-	WGPUBindGroup m_bindGroup;
+	WGPUBindGroup m_bindGroup, m_bindGroupAnimation;
 };
