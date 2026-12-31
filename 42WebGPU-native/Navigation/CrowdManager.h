@@ -20,6 +20,8 @@ struct CrowdObstacleAvoidanceParams {
 	unsigned char adaptiveDepth;
 };
 
+struct CrowdArrivalParams;
+
 class CrowdManager {
 
 	friend class CrowdAgent;
@@ -42,6 +44,7 @@ public:
 	void setIncludeFlags(unsigned int queryFilterType, unsigned short flags);
 	void setExcludeFlags(unsigned int queryFilterType, unsigned short flags);
 	void setObstacleAvoidanceParams(unsigned int obstacleAvoidanceType, const CrowdObstacleAvoidanceParams& params);
+	void setDefaultArrivalParams(const CrowdArrivalParams& params);
 
 	NavVec3 findNearestPoint(const NavVec3& point, int queryFilterType, dtPolyRef* nearestRef = nullptr);
 	NavVec3 moveAlongSurface(const NavVec3& start, const NavVec3& end, int queryFilterType, int maxVisited = 3);
@@ -74,6 +77,7 @@ public:
 	void setCrowdTarget(const NavVec3& position);
 
 protected:
+
 	dtCrowd* m_crowd;
 	NavigationMesh* m_navigationMesh;
 	unsigned int m_maxAgents;

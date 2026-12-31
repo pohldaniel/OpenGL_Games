@@ -63,6 +63,7 @@ private:
 	void createScene();
 
 	void spawnAgent(const Vector3f& pos);
+	void spawnCube(const Vector3f& pos);
 
 	bool m_initUi = true;
 	bool m_drawUi = true;
@@ -77,7 +78,7 @@ private:
 	TrackBall m_trackball;
 	MousePicker m_mousePicker;
 
-	Shape m_ground, m_cylinder, m_cube, m_cube14, m_cube17;
+	Shape m_ground, m_cylinder, m_cube, m_cube14, m_cube17, m_temp;
 	NavigationMesh* m_navigationMesh;
 	CrowdManager* m_crowdManager;
 	SceneNode* m_scene;

@@ -57,6 +57,8 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
 	m_octree->setUseCulling(m_useCulling);
 
+	m_temp.buildCube({ -0.5f, -0.5f, -0.5f }, { 1.0f, 1.0f, 1.0f }, 1u, 1u, true, true);
+
 	createShapes();
 	createPhysics();
 	m_navigationMesh = new NavigationMesh();
@@ -77,12 +79,13 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_crowdManager = new CrowdManager();
 	m_crowdManager->setNavigationMesh(m_navigationMesh);
 
-	m_wgpModels.resize(5u);
+	m_wgpModels.resize(6u);
 	m_wgpModels[0].create(m_ground);
 	m_wgpModels[1].create(m_cylinder);
 	m_wgpModels[2].create(m_cube);
 	m_wgpModels[3].create(m_cube14);
 	m_wgpModels[4].create(m_cube17);
+	m_wgpModels[5].create(m_temp);
 
 	wgpContext.addSahderModule("CULLING", "res/shader/culling.wgsl");
 	wgpContext.createRenderPipeline("CULLING", "RP_CULLING", VL_PTN,
@@ -283,13 +286,11 @@ void Navigation::OnMouseMotion(const Event::MouseMoveEvent& event) {
 
 void Navigation::OnMouseButtonDown(const Event::MouseButtonEvent& event) {
 	if (event.button == Event::MouseButtonEvent::BUTTON_LEFT) {
-		//m_trackball.mouse(TrackBall::Button::ELeftButton, TrackBall::Modifier::ENoModifier, true, event.x, event.y);
-		//Mouse::instance().attach(Application::GetWindow(), false, true);
 		if (m_mousePicker.clickAll(event.x, event.y, m_camera, m_groundObject)) {
 			const MousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
 			btVector3 pos = callbackAll.m_hitPointWorld[callbackAll.index];
-			std::cout << "POSITION: " << pos[0] << "  " << pos[1] << "  " << pos[2] << std::endl;
 			spawnAgent({ pos[0], pos[1], pos[2] });
+			//spawnCube({ pos[0], pos[1] + 0.5f, pos[2] });
 		}
 	}
 
@@ -301,14 +302,12 @@ void Navigation::OnMouseButtonDown(const Event::MouseButtonEvent& event) {
 			m_crowdManager->setCrowdTarget(pathPos);
 		}
 		Mouse::instance().attach(Application::GetWindow(), true, true, true);
-	}
-		
+	}	
 }
 
 void Navigation::OnMouseButtonUp(const Event::MouseButtonEvent& event) {
 	if (event.button == Event::MouseButtonEvent::BUTTON_LEFT) {
-		//m_trackball.mouse(TrackBall::Button::ELeftButton, TrackBall::Modifier::ENoModifier, false, event.x, event.y);
-		//Mouse::instance().attach(Application::GetWindow(), false, true);
+
 	}
 
 	if (event.button == Event::MouseButtonEvent::BUTTON_RIGHT)
@@ -428,7 +427,7 @@ void Navigation::createShapes() {
 	vertexBuffer.clear(); vertexBuffer.shrink_to_fit(); indexBuffer.clear(); indexBuffer.shrink_to_fit();
 }
 void Navigation::createPhysics() {
-	m_groundObject = bltContext.addStaticObject(BltContext::BtTransform(btVector3(0.0f, 0.0f, 0.0f)), bltContext.createCollisionShape(&m_ground, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
+	m_groundObject = bltContext.addStaticObject(BltContext::BtTransform(btVector3(0.0f, 0.0f, 0.0f)), bltContext.createConvexHullShape(&m_ground, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 	bltContext.addStaticObject(BltContext::BtTransform(btVector3(23.2655f, -0.414571f, -24.8348f)), bltContext.createCollisionShape(&m_cylinder, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-0.0426907f, 2.31663f, -9.42164f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
 	bltContext.addStaticObject(BltContext::BtTransform(btVector3(-14.0839f, 2.31663f, 1.92646f)), bltContext.createCollisionShape(&m_cube, btVector3(1.0f, 1.0f, 1.0f)), BltContext::CollisionTypes::PICKABLE_OBJECT, BltContext::CollisionTypes::MOUSEPICKER);
@@ -509,7 +508,7 @@ void Navigation::createScene() {
 	shapeNode->setSortKey(0);
 	m_navigationMesh->addNavigable(CreateNavigable(shapeNode));
 
-	shapeNode = m_scene->addChild<ShapeNode>(m_cylinder);
+	/*shapeNode = m_scene->addChild<ShapeNode>(m_cylinder);
 	shapeNode->setPosition(23.2655f, -0.414571f, -24.8348f);
 	shapeNode->OnOctreeSet(m_octree);
 	shapeNode->setSortKey(1);
@@ -631,11 +630,11 @@ void Navigation::createScene() {
 	shapeNode->setScale(1.71352f, 1.0f, 3.86812f);
 	shapeNode->OnOctreeSet(m_octree);
 	shapeNode->setSortKey(2);
-	m_navigationMesh->addNavigable(CreateNavigable(shapeNode));
+	m_navigationMesh->addNavigable(CreateNavigable(shapeNode));*/
 }
 
 void Navigation::spawnAgent(const Vector3f& pos) {
-	CrowdAgent* agent = m_crowdManager->addAgent({ pos[0], pos[1], pos[1] });
+	CrowdAgent* agent = m_crowdManager->addAgent({ pos[0], pos[1], pos[2] });
 
 	agent->setHeight(2.0f);
 	agent->setMaxSpeed(6.0f);
@@ -644,4 +643,13 @@ void Navigation::spawnAgent(const Vector3f& pos) {
 	agent->setNavigationPushiness(NAVIGATIONPUSHINESS_MEDIUM);
 	agent->setSeparationWeight(m_separaionWeight);
 	agent->initCallbacks();
+
+	NavVec3 posNav = agent->getPosition();
+}
+
+void Navigation::spawnCube(const Vector3f& pos) {
+	ShapeNode* shapeNode = m_scene->addChild<ShapeNode>(m_temp);
+	shapeNode->setPosition(pos);
+	shapeNode->OnOctreeSet(m_octree);
+	shapeNode->setSortKey(5);
 }

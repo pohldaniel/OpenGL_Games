@@ -102,6 +102,7 @@ void CrowdManager::addAgent(CrowdAgent* agent) {
 
 	agent->m_crowdManager = this;
 	if (isInitialized() && agent->isEnabled()) {
+		agent->setArrivalParams(CrowdAgent::DefaultArrivalParams);
 		agent->addAgentToCrowd();
 	}
 }
@@ -236,6 +237,10 @@ void CrowdManager::setObstacleAvoidanceParams(unsigned int obstacleAvoidanceType
 		std::memcpy(&dtParams, &params, sizeof(dtParams));
 		m_crowd->setObstacleAvoidanceParams(static_cast<int>(obstacleAvoidanceType), &dtParams);
 	}
+}
+
+void CrowdManager::setDefaultArrivalParams(const CrowdArrivalParams& params) {
+	CrowdAgent::DefaultArrivalParams = params;
 }
 
 CrowdObstacleAvoidanceParams CrowdManager::getObstacleAvoidanceParams(unsigned int obstacleAvoidanceType) const {

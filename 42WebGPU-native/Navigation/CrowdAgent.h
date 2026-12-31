@@ -36,12 +36,25 @@ enum NavigationPushiness {
 
 enum CrowdAgentState : int;
 
+struct CrowdArrivalParams {
+	static constexpr float DEFAULT_GOAL_RADIUS_MULTIPLIER = 1.5f;
+	static constexpr float DEFAULT_GROUP_RADIUS_MULTIPLIER = 15.0f;
+	static constexpr float DEFAULT_STUCK_SPEED_RATIO = 0.2f;
+	static constexpr float DEFAULT_STUCK_TIME_THRESHOLD = 0.35f;
+
+	float goalRadiusMultiplier = DEFAULT_GOAL_RADIUS_MULTIPLIER;   // Direkter Ankunftsradius (Faktor * Agenten-Radius)
+	float groupRadiusMultiplier = DEFAULT_GROUP_RADIUS_MULTIPLIER; // Schwarm-Radius für wartende Gruppen (Faktor * Agenten-Radius)
+	float stuckSpeedRatio = DEFAULT_STUCK_SPEED_RATIO;             // Ab wie viel % der MaxSpeed der Agent als "blockiert" gilt
+	float stuckTimeThreshold = DEFAULT_STUCK_TIME_THRESHOLD;       // Wartezeit in Sekunden im Pulk bis zum Anhalten
+};
+
 class CrowdAgent {
 
 	friend class CrowdManager;
 	friend void CrowdAgentUpdateCallback(dtCrowdAgent* ag, float dt);
 
 public:
+
 	using PositionVelocityCallback = std::function<void(const NavVec3&, const NavVec3&)>;
 	using SimpleCallback = std::function<void()>;
 	using PositionCallback = std::function<void(const NavVec3&)>;
@@ -66,7 +79,8 @@ public:
 	void setNavigationQuality(NavigationQuality val);
 	void setNavigationPushiness(NavigationPushiness val);
 	void setIsEnabled(bool isEnabled);
-
+	void setArrivalParams(const CrowdArrivalParams& params);
+	
 	NavVec3 getPosition() const;
 	NavVec3 getDesiredVelocity() const;
 	NavVec3 getActualVelocity() const;
@@ -75,6 +89,7 @@ public:
 	CrowdAgentRequestedTarget getRequestedTargetType() const;
 	CrowdAgentTargetState getTargetState() const;
 	CrowdAgentState getAgentState() const;
+	const CrowdArrivalParams& getArrivalParams() const;
 
 	bool getUpdateNodePosition() const;
 	int getAgentCrowdId() const;
@@ -113,11 +128,15 @@ protected:
 	mutable CrowdManager* m_crowdManager;
 	mutable const dtCrowdAgent* m_agent;
 	mutable int m_agentCrowdId;
+
+	NavVec3 m_position;
 	NavVec3 m_targetPosition;
 	NavVec3 m_targetVelocity;
 	CrowdAgentRequestedTarget m_requestedTargetType;
 	CrowdAgentTargetState m_previousTargetState;
 	CrowdAgentState m_previousAgentState;
+	CrowdArrivalParams m_arrivalParams;
+
 	bool m_updateNodePosition;
 	float m_maxAccel;
 	float m_maxSpeed;
@@ -130,10 +149,13 @@ protected:
 	bool m_ignoreTransformChanges;
 	bool m_isEnabled;
 	float m_separationWeight;
+	float m_arrivalTimer;
 
 	mutable PositionVelocityCallback m_onPositionVelocityUpdate;
 	mutable SimpleCallback m_onInactive;
 	mutable PositionCallback m_onTarget;
 	mutable PositionCallback m_onAddAgent;
 	mutable bool m_forceArrived = false;
+
+	static CrowdArrivalParams DefaultArrivalParams;
 };

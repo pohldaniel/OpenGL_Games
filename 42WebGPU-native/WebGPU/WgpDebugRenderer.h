@@ -11,6 +11,7 @@ extern "C" {
     void wgpDebugRendererAddTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color);
     void wgpDebugRendererAddCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
     void wgpDebugRendererAddSphere(const std::array<float, 3>& center, float radius, const std::array<float, 4>& color);
+    void wgpDebugRendererAddCylinder(const std::array<float, 3>& position, float radius, float height, const std::array<float, 4>& color);
 }
 
 class WgpDebugRenderer {
@@ -35,6 +36,7 @@ public:
     void addTriangle(const std::array<float, 3>& a, const std::array<float, 3>& b, const std::array<float, 3>& c, const std::array<float, 4>& color);
     void addCube(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
     void addSphere(const std::array<float, 3>& center, float radius, const std::array<float, 4>& color);
+    void addCylinder(const std::array<float, 3>& position, float radius, float height, const std::array<float, 4>& color);
 
     void init();
     float(&getViewProjection())[16];

@@ -30,6 +30,10 @@ void wgpDebugRendererAddSphere(const std::array<float, 3>& center, float radius,
     wgpContext.debugRenderer.addSphere(center, radius, color);
 }
 
+void wgpDebugRendererAddCylinder(const std::array<float, 3>& position, float radius, float height, const std::array<float, 4>& color) {
+    wgpContext.debugRenderer.addCylinder(position, radius, height, color);
+}
+
 WgpDebugRenderer::WgpDebugRenderer() : 
     m_initialized(false),
     m_linePipeline(nullptr),
@@ -117,6 +121,28 @@ void WgpDebugRenderer::addSphere(const std::array<float, 3>& center, float radiu
             addLine(p1, p3, color);
         }
     }
+}
+
+void WgpDebugRenderer::addCylinder(const std::array<float, 3>& position, float radius, float height, const std::array<float, 4>& color) {
+    constexpr float PI_ON_180 = 0.017453292519943295f;
+
+    for (float i = 0.0f; i < 360.0f; i += 45.0f) {
+        const float theta1 = i * PI_ON_180;
+        const float theta2 = (i + 45.0f) * PI_ON_180;
+
+        const float x1 = position[0] + radius * std::sinf(theta1);
+        const float z1 = position[2] + radius * std::cosf(theta1);
+        const float x2 = position[0] + radius * std::sinf(theta2);
+        const float z2 = position[2] + radius * std::cosf(theta2);
+
+        addLine({ x1, position[1], z1 }, { x2, position[1], z2 }, color);
+        addLine({ x1, position[1] + height, z1 }, { x2, position[1] + height, z2 }, color);
+    }
+
+    addLine({ position[0] + radius, position[1], position[2] }, { position[0] + radius, position[1] + height, position[2] }, color);
+    addLine({ position[0] - radius, position[1], position[2] }, { position[0] - radius, position[1] + height, position[2] }, color);
+    addLine({ position[0], position[1], position[2] + radius }, { position[0], position[1] + height, position[2] + radius }, color);
+    addLine({ position[0], position[1], position[2] - radius }, { position[0], position[1] + height, position[2] - radius }, color);
 }
 
 void WgpDebugRenderer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {
