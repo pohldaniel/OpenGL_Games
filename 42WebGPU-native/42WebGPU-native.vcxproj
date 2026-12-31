@@ -180,7 +180,6 @@ copy /Y "$(ProjectDir)..\SDKs\wgpu-dawn\bin\x64\d3dcompiler_47.dll" "$(ProjectDi
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="CrowdAnimatedEntity.cpp" />
     <ClCompile Include="engine\animation\Animatable.cpp" />
     <ClCompile Include="engine\animation\AnimatedModel.cpp" />
     <ClCompile Include="engine\animation\Animation.cpp" />
