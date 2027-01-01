@@ -2,31 +2,29 @@
 #include "BltMousePicker.h"
 #include "Application.h"
 
-MousePicker::MousePicker() : 
+BltMousePicker::BltMousePicker() :
 	m_callback(btVector3(0.0f, 0.0f, 0.0f), btVector3(0.0f, 0.0f, 0.0f)), 
 	m_callbackAll(btVector3(0.0f, 0.0f, 0.0f), btVector3(0.0f, 0.0f, 0.0f)), 
 	m_hasPicked(false), 
     m_isActivated(false),
     m_pickingDistance(0.0f) {
+}
 
+BltMousePicker::~BltMousePicker() {
 	
 }
 
-MousePicker::~MousePicker() {
-	
-}
-
-const bool MousePicker::click(unsigned int posX, unsigned int posY, const Camera& camera, btCollisionObject* collisonObject1, btCollisionObject* collisonObject2) const {
+const bool BltMousePicker::click(unsigned int posX, unsigned int posY, const Camera& camera, btCollisionObject* collisonObject1, btCollisionObject* collisonObject2) const {
 	float mouseXndc = (2.0f * posX) / static_cast<float>(Application::Width) - 1.0f;
 	float mouseYndc = 1.0f - (2.0f * posY) / static_cast<float>(Application::Height);
 
-	float tanfov = camera.getInvPerspectiveMatrixNew()[1][1];
+	float tanfov = camera.getTanFov();
 	float aspect = (static_cast<float>(Application::Width) / static_cast<float>(Application::Height));
 
 	Vector3f rayStartWorld = camera.getPosition() + (camera.getCamX() * mouseXndc * tanfov * aspect + camera.getCamY() * mouseYndc * tanfov + camera.getViewDirection()) * camera.getNear();
 	Vector3f rayEndWorld = camera.getPosition() + (camera.getCamX() * mouseXndc * tanfov * aspect + camera.getCamY() * mouseYndc * tanfov + camera.getViewDirection()) * camera.getFar();
 
-	m_callback = MousePickCallback(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
+	m_callback = BltMousePickCallback(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
 	bltContext.dynamicsWorld->rayTest(m_callback.m_origin, m_callback.m_target, m_callback);
 
 	if (m_callback.hasHit() && m_callback.btCollisionWorld::RayResultCallback::m_collisionObject != collisonObject2) {
@@ -40,17 +38,17 @@ const bool MousePicker::click(unsigned int posX, unsigned int posY, const Camera
 	}
 }
 
-const bool MousePicker::clickAll(unsigned int posX, unsigned int posY, const Camera& camera, const btCollisionObject* collisonObject, const std::vector<btCollisionObject*>& collisonObjects, int userIndex1) const {
+const bool BltMousePicker::clickAll(unsigned int posX, unsigned int posY, const Camera& camera, const btCollisionObject* collisonObject, const std::vector<btCollisionObject*>& collisonObjects, int userIndex1) const {
 	float mouseXndc = (2.0f * posX) / static_cast<float>(Application::Width) - 1.0f;
 	float mouseYndc = 1.0f - (2.0f * posY) / static_cast<float>(Application::Height);
 
-	float tanfov = camera.getInvPerspectiveMatrixNew()[1][1];
+	float tanfov = camera.getTanFov();
 	float aspect = (static_cast<float>(Application::Width) / static_cast<float>(Application::Height));
 
 	Vector3f rayStartWorld = camera.getPosition() + (camera.getCamX() * mouseXndc * tanfov * aspect + camera.getCamY() * mouseYndc * tanfov + camera.getViewDirection()) * camera.getNear();
 	Vector3f rayEndWorld = camera.getPosition() + (camera.getCamX() * mouseXndc * tanfov * aspect + camera.getCamY() * mouseYndc * tanfov + camera.getViewDirection()) * camera.getFar();
 
-	m_callbackAll = MousePickCallbackAll(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
+	m_callbackAll = BltMousePickCallbackAll(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
 	bltContext.dynamicsWorld->rayTest(m_callbackAll.m_origin, m_callbackAll.m_target, m_callbackAll);
 
 	if (m_callbackAll.hasHit()) {
@@ -83,7 +81,7 @@ const bool MousePicker::clickAll(unsigned int posX, unsigned int posY, const Cam
 	}
 }
 
-const bool MousePicker::clickOrthographic(unsigned int posX, unsigned int posY, const Camera& camera, btCollisionObject* collisonObject1, btCollisionObject* collisonObject2) const {
+const bool BltMousePicker::clickOrthographic(unsigned int posX, unsigned int posY, const Camera& camera, btCollisionObject* collisonObject1, btCollisionObject* collisonObject2) const {
 	float mouseXndc = (2.0f * posX) / static_cast<float>(Application::Width) - 1.0f;
 	float mouseYndc = 1.0f - (2.0f * posY) / static_cast<float>(Application::Height);
 
@@ -94,7 +92,7 @@ const bool MousePicker::clickOrthographic(unsigned int posX, unsigned int posY, 
 	Vector3f rayStartWorld = camera.getPosition() + camera.getCamX() * scaleX * mouseXndc + camera.getCamY() * scaleY * mouseYndc + camera.getCamZ() * scaleZ;
 	Vector3f rayEndWorld = camera.getPosition() + camera.getCamX() * scaleX * mouseXndc + camera.getCamY() * scaleY * mouseYndc + camera.getViewDirection() * scaleZ;
 
-	m_callback = MousePickCallback(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
+	m_callback = BltMousePickCallback(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
 	bltContext.dynamicsWorld->rayTest(m_callback.m_origin, m_callback.m_target, m_callback);
 
 	if (m_callback.hasHit() && m_callback.btCollisionWorld::RayResultCallback::m_collisionObject != collisonObject2) {
@@ -108,7 +106,7 @@ const bool MousePicker::clickOrthographic(unsigned int posX, unsigned int posY, 
 	}
 }
 
-const bool MousePicker::clickOrthographicAll(unsigned int posX, unsigned int posY, const Camera& camera, const btCollisionObject* collisonObject, const std::vector<btCollisionObject*>& collisonObjects, int userIndex1) const {
+const bool BltMousePicker::clickOrthographicAll(unsigned int posX, unsigned int posY, const Camera& camera, const btCollisionObject* collisonObject, const std::vector<btCollisionObject*>& collisonObjects, int userIndex1) const {
 	float mouseXndc = (2.0f * posX) / static_cast<float>(Application::Width) - 1.0f;
 	float mouseYndc = 1.0f - (2.0f * posY) / static_cast<float>(Application::Height);
 
@@ -119,7 +117,7 @@ const bool MousePicker::clickOrthographicAll(unsigned int posX, unsigned int pos
 	Vector3f rayStartWorld = camera.getPosition() + camera.getCamX() * scaleX * mouseXndc + camera.getCamY() * scaleY * mouseYndc + camera.getCamZ() * scaleZ;
 	Vector3f rayEndWorld = camera.getPosition() + camera.getCamX() * scaleX * mouseXndc + camera.getCamY() * scaleY * mouseYndc + camera.getViewDirection() * scaleZ;
 
-	m_callbackAll = MousePickCallbackAll(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
+	m_callbackAll = BltMousePickCallbackAll(BltContext::VectorFrom(rayStartWorld), BltContext::VectorFrom(rayEndWorld), BltContext::MOUSEPICKER, BltContext::PICKABLE_OBJECT);
 	bltContext.dynamicsWorld->rayTest(m_callbackAll.m_origin, m_callbackAll.m_target, m_callbackAll);
 
 	if (m_callbackAll.hasHit()) {
@@ -158,22 +156,22 @@ const bool MousePicker::clickOrthographicAll(unsigned int posX, unsigned int pos
 	}
 }
 
-const MousePickCallback& MousePicker::getCallback() const {
+const BltMousePickCallback& BltMousePicker::getCallback() const {
 	return m_callback;
 }
 
-const MousePickCallbackAll& MousePicker::getCallbackAll() const {
+const BltMousePickCallbackAll& BltMousePicker::getCallbackAll() const {
 	return m_callbackAll;
 }
 
-float MousePicker::getPickingDistance() {
+float BltMousePicker::getPickingDistance() {
 	return m_pickingDistance;
 }
 
-void MousePicker::setHasPicked(bool value) {
+void BltMousePicker::setHasPicked(bool value) {
 	m_hasPicked = value;
 }
 
-void MousePicker::setIsActivated(bool isactivated) {
+void BltMousePicker::setIsActivated(bool isactivated) {
 	m_isActivated = isactivated;
 }

@@ -4,10 +4,9 @@
 #include <numeric>
 #include "BltContext.h"
 
-#include "../engine/Vector.h"
 #include "../engine/Camera.h"
 
-class MousePickCallback : public btCollisionWorld::ClosestRayResultCallback {
+class BltMousePickCallback : public btCollisionWorld::ClosestRayResultCallback {
 
 public:
 
@@ -17,7 +16,7 @@ public:
 	void* m_userPoiner;
 	btCollisionObject* m_collisionObject;
 
-	MousePickCallback(const btVector3& origin, const btVector3& target, int collisionFilterGroup = btBroadphaseProxy::DefaultFilter, int collisionFilterMask = btBroadphaseProxy::AllFilter) : btCollisionWorld::ClosestRayResultCallback(origin, target) {
+	BltMousePickCallback(const btVector3& origin, const btVector3& target, int collisionFilterGroup = btBroadphaseProxy::DefaultFilter, int collisionFilterMask = btBroadphaseProxy::AllFilter) : btCollisionWorld::ClosestRayResultCallback(origin, target) {
 		m_collisionFilterGroup = collisionFilterGroup;
 		m_collisionFilterMask = collisionFilterMask;
 		m_origin = origin;
@@ -32,7 +31,7 @@ public:
 	}
 };
 
-class MousePickCallbackAll : public btCollisionWorld::AllHitsRayResultCallback {
+class  BltMousePickCallbackAll : public btCollisionWorld::AllHitsRayResultCallback {
 
 public:
 
@@ -43,7 +42,7 @@ public:
 	void* m_userPointer2;
 	btCollisionObject* m_collisionObject;
 
-	MousePickCallbackAll(const btVector3& origin, const btVector3& target, int collisionFilterGroup = btBroadphaseProxy::DefaultFilter, int collisionFilterMask = btBroadphaseProxy::AllFilter) : btCollisionWorld::AllHitsRayResultCallback(origin, target) {
+	BltMousePickCallbackAll(const btVector3& origin, const btVector3& target, int collisionFilterGroup = btBroadphaseProxy::DefaultFilter, int collisionFilterMask = btBroadphaseProxy::AllFilter) : btCollisionWorld::AllHitsRayResultCallback(origin, target) {
 		m_collisionFilterGroup = collisionFilterGroup;
 		m_collisionFilterMask = collisionFilterMask;
 		m_origin = origin;
@@ -59,16 +58,15 @@ public:
 	btScalar addSingleResult(btCollisionWorld::LocalRayResult& rayResult, bool normalInWorldSpace) {
 		return AllHitsRayResultCallback::addSingleResult(rayResult, normalInWorldSpace);
 	}
-
 };
 
 
-class MousePicker {
+class  BltMousePicker {
 
 public:
 
-	MousePicker();
-	~MousePicker();
+	BltMousePicker();
+	~BltMousePicker();
 
 	const bool click(unsigned int posX, unsigned int posY, const Camera& camera, btCollisionObject* collisonObject1 = nullptr, btCollisionObject* collisonObject2 = nullptr) const;
 	const bool clickAll(unsigned int posX, unsigned int posY, const Camera& camera, const btCollisionObject* collisonObject = nullptr, const std::vector<btCollisionObject*>& collisonObjects = {}, int userIndex1 = -1) const;
@@ -77,14 +75,14 @@ public:
 	void setHasPicked(bool value);
 
 	void setIsActivated(bool isactivated);
-	const MousePickCallback& getCallback() const;
-	const MousePickCallbackAll& getCallbackAll() const;
+	const BltMousePickCallback& getCallback() const;
+	const BltMousePickCallbackAll& getCallbackAll() const;
 	float getPickingDistance();
 
 private:
 
-	mutable MousePickCallback m_callback;
-	mutable MousePickCallbackAll m_callbackAll;
+	mutable BltMousePickCallback m_callback;
+	mutable BltMousePickCallbackAll m_callbackAll;
 	mutable float m_pickingDistance;
 
 	bool m_hasPicked;

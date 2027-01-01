@@ -32,7 +32,6 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_camera.lookAt(Vector3f(0.0f, 20.0f, -75.0f), Vector3f(0.0f, 0.0f, 0.0f), Vector3f(0.0f, 1.0f, 0.0f));
 	m_camera.setRotationSpeed(0.1f);
 	m_camera.setMovingSpeed(50.0f);
-
 	m_trackball.reshape(Application::Width, Application::Height);
 
 	AnimationManager::Get().getAnimation("beta_idle").loadAnimation("res/models/BetaLowpoly/Beta_Idle.ani", "beta_idle", false);
@@ -65,7 +64,7 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
 	m_octree->setUseCulling(m_useCulling);
 
-	m_temp.buildCube({ -0.5f, -0.5f, -0.5f }, { 1.0f, 1.0f, 1.0f }, 1u, 1u, true, true);
+	m_marker.buildCube({ -0.5f, -0.5f, -0.5f }, { 1.0f, 1.0f, 1.0f }, 1u, 1u, true, true);
 
 	createShapes();
 	createPhysics();
@@ -93,7 +92,7 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	m_wgpModels[2].create(m_cube);
 	m_wgpModels[3].create(m_cube14);
 	m_wgpModels[4].create(m_cube17);
-	m_wgpModels[5].create(m_temp);
+	m_wgpModels[5].create(m_marker);
 	m_wgpModels[6].create(m_beta);
 
 	wgpContext.addSahderModule("CULLING", "res/shader/culling.wgsl");
@@ -330,7 +329,7 @@ void Navigation::OnMouseMotion(const Event::MouseMoveEvent& event) {
 void Navigation::OnMouseButtonDown(const Event::MouseButtonEvent& event) {
 	if (event.button == Event::MouseButtonEvent::BUTTON_LEFT) {
 		if (m_mousePicker.clickAll(event.x, event.y, m_camera, nullptr)) {
-			const MousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
+			const BltMousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
 			btVector3 pos = callbackAll.m_hitPointWorld[callbackAll.index];
 			//spawnAgent({ pos[0], pos[1], pos[2] });
 			//spawnCube({ pos[0], pos[1] + 0.5f, pos[2] });
@@ -340,7 +339,7 @@ void Navigation::OnMouseButtonDown(const Event::MouseButtonEvent& event) {
 
 	if (event.button == Event::MouseButtonEvent::BUTTON_RIGHT) {
 		if (m_mousePicker.clickAll(event.x, event.y, m_camera, nullptr)) {
-			const MousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
+			const BltMousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
 			btVector3 pos = callbackAll.m_hitPointWorld[callbackAll.index];
 			NavVec3 pathPos = m_navigationMesh->findNearestPoint({ pos[0], pos[1], pos[2] }, { 1.0f, 1.0f, 1.0f });
 			m_crowdManager->setCrowdTarget(pathPos);
@@ -708,7 +707,7 @@ void Navigation::spawnAgent(const Vector3f& pos) {
 }
 
 void Navigation::spawnCube(const Vector3f& pos) {
-	ShapeNode* shapeNode = m_scene->addChild<ShapeNode>(m_temp);
+	ShapeNode* shapeNode = m_scene->addChild<ShapeNode>(m_marker);
 	shapeNode->setPosition(pos);
 	shapeNode->OnOctreeSet(m_octree);
 	shapeNode->setSortKey(5);

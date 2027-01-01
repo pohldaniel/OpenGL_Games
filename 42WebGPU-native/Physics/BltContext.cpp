@@ -121,16 +121,6 @@ void bltStepSimulation(btScalar timeStep) {
 	int numSimSteps = bltContext.dynamicsWorld->stepSimulation(timeStep, MAX_SIMULATION_SUBSTEPS, timeStep);
 }
 
-btCollisionShape* BltContext::createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, const btVector3& scale) {
-	btConvexHullShape* convexHull = new btConvexHullShape((btScalar*)(&vertices[0]), vertices.size() / stride, stride * sizeof(float));
-	convexHull->setLocalScaling(scale);
-	return convexHull;
-}
-
-btCollisionShape* BltContext::createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, float scale) {
-	return createConvexHullShape(vertices, stride, btVector3(scale, scale, scale));
-}
-
 btCollisionShape* BltContext::createCollisionShape(const std::vector<float>& vertices, const btVector3& scale) {
 	btTriangleMesh* mesh = new btTriangleMesh();
 	for (size_t i = 0; i < vertices.size() / 9; i++) {
@@ -159,6 +149,16 @@ btCollisionShape* BltContext::createCollisionShape(const std::vector<float>& ver
 	shape->setLocalScaling(scale);
 
 	return shape;
+}
+
+btCollisionShape* BltContext::createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, const btVector3& scale) {
+	btConvexHullShape* convexHull = new btConvexHullShape((btScalar*)(&vertices[0]), vertices.size() / stride, stride * sizeof(float));
+	convexHull->setLocalScaling(scale);
+	return convexHull;
+}
+
+btCollisionShape* BltContext::createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, float scale) {
+	return createConvexHullShape(vertices, stride, btVector3(scale, scale, scale));
 }
 
 btCollisionShape* BltContext::createCollisionShape(const Shape* shape, const btVector3& scale) {

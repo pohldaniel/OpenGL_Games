@@ -50,7 +50,6 @@ public:
 	float getFovXRad() const;
 	float getTanFov() const;
 	float getAspect(bool ortho = false) const;
-	float getOffsetDistance() const;
 
 	float getLeftOrthographic() const;
 	float getRightOrthographic() const;

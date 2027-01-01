@@ -120,6 +120,14 @@ void BltDebugDrawer::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPU
     WGPURenderPassDescriptor rndrPssDscrptor = renderPassDescriptor;
     rndrPssDscrptor.colorAttachments = &renderPassColorAttachment;
 
+    WGPURenderPassDepthStencilAttachment depthStencilAttachment = {};
+    if (renderPassDescriptor.depthStencilAttachment != nullptr) {
+        depthStencilAttachment = *renderPassDescriptor.depthStencilAttachment;
+        depthStencilAttachment.depthLoadOp = WGPULoadOp::WGPULoadOp_Load;
+        depthStencilAttachment.depthStoreOp = WGPUStoreOp::WGPUStoreOp_Store;
+        rndrPssDscrptor.depthStencilAttachment = &depthStencilAttachment;
+    }
+
     WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &rndrPssDscrptor);
 
     if (!m_lineVertices.empty()) {        

@@ -95,7 +95,7 @@ void WgpDebugRenderer::addCube(const std::array<float, 3>& min, const std::array
 }
 
 void WgpDebugRenderer::addSphere(const std::array<float, 3>& center, float radius, const std::array<float, 4>& color) {
-    constexpr float PI_ON_180 = 0.017453292519943295f;
+    constexpr float PI_ON_180 = 0.0174532925199432957f;
 
     auto getPoint = [&](float i, float j) -> std::array<float, 3> {
         float iRad = i * PI_ON_180;
@@ -124,7 +124,7 @@ void WgpDebugRenderer::addSphere(const std::array<float, 3>& center, float radiu
 }
 
 void WgpDebugRenderer::addCylinder(const std::array<float, 3>& position, float radius, float height, const std::array<float, 4>& color) {
-    constexpr float PI_ON_180 = 0.017453292519943295f;
+    constexpr float PI_ON_180 = 0.0174532925199432957f;
 
     for (float i = 0.0f; i < 360.0f; i += 45.0f) {
         const float theta1 = i * PI_ON_180;

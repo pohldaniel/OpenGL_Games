@@ -77,14 +77,15 @@ struct BltContext {
 	friend void bltInit();
 	friend void bltShutDown();
 
-	btCollisionShape* createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, const btVector3& scale = btVector3(1.0f, 1.0f, 1.0f));
-	btCollisionShape* createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, float scale = 1.0f);
-
 	btCollisionShape* createCollisionShape(const std::vector<float>& vertices, const btVector3& scale = btVector3(1.0f, 1.0f, 1.0f));
 	btCollisionShape* createCollisionShape(const std::vector<float>& vertices, const std::vector<unsigned int>& indices, unsigned int stride, const btVector3& scale = btVector3(1.0f, 1.0f, 1.0f));
 
+	btCollisionShape* createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, const btVector3& scale = btVector3(1.0f, 1.0f, 1.0f));
+	btCollisionShape* createConvexHullShape(const std::vector<float>& vertices, unsigned int stride, float scale = 1.0f);
+
 	btCollisionShape* createCollisionShape(const Shape* shape, const btVector3& scale = btVector3(1.0f, 1.0f, 1.0f));
 	btCollisionShape* createCollisionShape(const Shape* shape, float scale = 1.0f);
+
 	btCollisionShape* createConvexHullShape(const Shape* shape, const btVector3& scale = btVector3(1.0f, 1.0f, 1.0f));
 	btCollisionShape* createConvexHullShape(const Shape* shape, float scale = 1.0f);
 

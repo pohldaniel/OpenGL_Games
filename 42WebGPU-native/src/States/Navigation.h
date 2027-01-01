@@ -77,9 +77,9 @@ private:
 	Camera m_camera;
 	Uniforms m_uniforms;
 	TrackBall m_trackball;
-	MousePicker m_mousePicker;
+	BltMousePicker m_mousePicker;
 
-	Shape m_ground, m_cylinder, m_cube, m_cube14, m_cube17, m_temp;
+	Shape m_ground, m_cylinder, m_cube, m_cube14, m_cube17, m_marker;
 	AnimatedModel m_beta;
 	NavigationMesh* m_navigationMesh;
 	CrowdManager* m_crowdManager;

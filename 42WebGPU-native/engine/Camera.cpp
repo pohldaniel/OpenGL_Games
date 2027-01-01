@@ -557,10 +557,6 @@ float Camera::getYawDegrees() const {
 	//return atan2f(m_zAxis[2], m_zAxis[0]) * _180_ON_PI - 90.0f;
 }
 
-float Camera::getOffsetDistance() const {
-	return m_distance;
-}
-
 float Camera::getRotationSpeed() const {
 	return m_rotationSpeed;
 }
