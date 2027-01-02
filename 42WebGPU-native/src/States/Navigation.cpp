@@ -24,8 +24,6 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	EventDispatcher::AddKeyboardListener(this);
 	EventDispatcher::AddMouseListener(this);
 
-	m_camera.perspective(45.0f, static_cast<float>(Application::Width) / static_cast<float>(Application::Height), 0.1f, 1000.0f);
-
 	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
 	m_camera.perspective(45.0f, aspect, 0.1f, 1000.0f);
 	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, 1000.0f, -1000.0f);
@@ -38,6 +36,7 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 	AnimationManager::Get().getAnimation("beta_run").loadAnimation("res/models/BetaLowpoly/Beta_Run.ani", "beta_run", false);
 	m_beta.loadModelUmd2("res/models/BetaLowpoly/Beta.mdl");
 	m_beta.rotate(0.0f, 180.0f, 0.0f);
+	m_marker.buildCube({ -0.5f, -0.5f, -0.5f }, { 1.0f, 1.0f, 1.0f }, 1u, 1u, true, true);
 
 	AnimatedEntity::InitSkinBuffer(wgpContext.device);
 
@@ -58,13 +57,10 @@ Navigation::Navigation(StateMachine& machine) : State(machine, States::NAVIGATIO
 
 	wgpContext.setClearColor({ 0.494f, 0.686f, 0.796f, 1.0f });
 	wgpContext.OnDraw = std::bind(&Navigation::OnDraw, this, std::placeholders::_1, std::placeholders::_2);
-	wgpContext.OnPostDraw = std::bind(&Navigation::OnPostDraw, this);
 
 	WorkQueue::Init(8);
 	m_octree = new Octree(m_camera, m_frustum, m_dt);
 	m_octree->setUseCulling(m_useCulling);
-
-	m_marker.buildCube({ -0.5f, -0.5f, -0.5f }, { 1.0f, 1.0f, 1.0f }, 1u, 1u, true, true);
 
 	createShapes();
 	createPhysics();
@@ -130,6 +126,12 @@ Navigation::~Navigation() {
 	EventDispatcher::RemoveKeyboardListener(this);
 	EventDispatcher::RemoveMouseListener(this);
 	
+	wgpuBindGroupRelease(m_bindGroup);
+	m_bindGroup = nullptr;
+
+	wgpuBindGroupRelease(m_bindGroupAnimation);
+	m_bindGroupAnimation = nullptr;
+
 	delete m_navigationMesh;
 	m_navigationMesh = nullptr;
 
@@ -138,11 +140,15 @@ Navigation::~Navigation() {
 
 	delete m_scene;
 	delete m_octree;
+
+	bltDeleteCollisionObjects();
 }
 
 void Navigation::OnCleanSate() {
 	if (m_cleanState) {		
 		WorkQueue::Shutdown();
+		AnimatedEntity::DestroySkinBuffer();
+		AnimationManager::Get().clear();
 		m_cleanState = false;
 	}
 }
@@ -190,8 +196,6 @@ void Navigation::update() {
 		direction += Vector3f(0.0f, 1.0f, 0.0f);
 		move |= true;
 	}
-
-
 
 	if (mouse.buttonDown(Mouse::MouseButton::BUTTON_RIGHT)) {
 		dx = mouse.xDelta();
@@ -318,10 +322,6 @@ void Navigation::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURend
 	}
 }
 
-void Navigation::OnPostDraw() {
-
-}
-
 void Navigation::OnMouseMotion(const Event::MouseMoveEvent& event) {
 	m_trackball.motion(event.x, event.y);
 }
@@ -331,8 +331,6 @@ void Navigation::OnMouseButtonDown(const Event::MouseButtonEvent& event) {
 		if (m_mousePicker.clickAll(event.x, event.y, m_camera, nullptr)) {
 			const BltMousePickCallbackAll& callbackAll = m_mousePicker.getCallbackAll();
 			btVector3 pos = callbackAll.m_hitPointWorld[callbackAll.index];
-			//spawnAgent({ pos[0], pos[1], pos[2] });
-			//spawnCube({ pos[0], pos[1] + 0.5f, pos[2] });
 			spawnBeta({ pos[0], pos[1], pos[2] });
 		}
 	}

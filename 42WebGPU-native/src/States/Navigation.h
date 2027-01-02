@@ -12,12 +12,6 @@
 #include <engine/Camera.h>
 #include <engine/ObjModel.h>
 
-#include <Entities/AnimatedEntity.h>
-#include <Entities/Character.h>
-#include <Entities/CharacterSkinned.h>
-
-#include <States/StateMachine.h>
-
 #include <WebGPU/WgpData.h>
 #include <WebGPU/WgpBuffer.h>
 #include <WebGPU/WgpModel.h>
@@ -28,9 +22,9 @@
 
 #include <Physics/BltMousePicker.h>
 
-#include "MovingPlatform.h"
-#include "Lift.h"
-#include "SplinePlatform.h"
+#include <States/StateMachine.h>
+
+#include <Entities/AnimatedEntity.h>
 
 class Navigation : public State, public MouseEventListener, public KeyboardEventListener {
 	
@@ -44,7 +38,6 @@ public:
 	void render() override;
 
 	void OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor);
-	void OnPostDraw();
 
 	void OnMouseMotion(const Event::MouseMoveEvent& event) override;
 	void OnMouseWheel(const Event::MouseWheelEvent& event) override;
